@@ -1,0 +1,6 @@
+if SHIELD_ZY17W
+
+config ZMK_KEYBOARD_NAME
+	default "ZY-17W"
+
+endif

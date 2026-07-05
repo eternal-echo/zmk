@@ -1,0 +1,11 @@
+file_format: "1"
+id: zy17w
+name: ZY-17W Numpad
+type: shield
+url: https://github.com/eternal-echo/zmk-zy17w
+requires:
+  - esp32c3_devkitm
+features:
+  - keys
+siblings:
+  - zy17w

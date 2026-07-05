@@ -1,0 +1,8 @@
+file_format: "1"
+id: esp32c3_devkitm/esp32c3/zmk
+name: ESP32-C3-DevKitM
+type: board
+arch: riscv
+outputs:
+  - ble
+url: https://docs.espressif.com/projects/espressif-esp32c3-devkitm/en/latest/
