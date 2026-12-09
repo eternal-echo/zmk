@@ -1,0 +1,151 @@
+name: Build ZY-17W ZMK Firmware
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+      - feat/zy17w-esp32c3
+    paths:
+      - ".github/workflows/zy17w-release.yml"
+      - "app/boards/espressif/esp32c3_mini/**"
+      - "app/boards/shields/zy17w/**"
+      - "app/module/drivers/input/input_ai32c_slider.c"
+      - "app/src/behaviors/behavior_radial_controller.c"
+      - "app/tests/radial-controller/**"
+      - "app/tests/matrix-input/zy17w-transform/**"
+    tags:
+      - "zy17w-v*"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: zy17w-build-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  ZEPHYR_SDK_VERSION: "0.16.8"
+
+jobs:
+  build-zy17w:
+    name: Build & Package ZY-17W (ESP32-C3)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install host build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            cmake ninja-build gperf ccache dfu-util device-tree-compiler \
+            protobuf-compiler wget xz-utils zip
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install west and Zephyr Python dependencies
+        run: |
+          python3 -m pip install --upgrade pip
+          pip install west pyelftools protobuf grpcio-tools esptool PyYAML jsonschema ruamel.yaml intelhex cryptography cbor2
+          pip install -r app/scripts/requirements.txt
+
+      - name: Cache Zephyr SDK (RISC-V minimal)
+        id: cache-sdk
+        uses: actions/cache@v4
+        with:
+          path: ~/zephyr-sdk-${{ env.ZEPHYR_SDK_VERSION }}
+          key: zephyr-sdk-${{ env.ZEPHYR_SDK_VERSION }}-riscv64-linux-x86_64
+
+      - name: Install Zephyr SDK (RISC-V minimal)
+        if: steps.cache-sdk.outputs.cache-hit != 'true'
+        run: |
+          cd ~
+          wget -q https://github.com/zephyrproject-rtos/sdk-ng/releases/download/v${ZEPHYR_SDK_VERSION}/zephyr-sdk-${ZEPHYR_SDK_VERSION}_linux-x86_64_minimal.tar.xz
+          tar xf zephyr-sdk-${ZEPHYR_SDK_VERSION}_linux-x86_64_minimal.tar.xz
+          rm -f zephyr-sdk-${ZEPHYR_SDK_VERSION}_linux-x86_64_minimal.tar.xz
+          cd zephyr-sdk-${ZEPHYR_SDK_VERSION}
+          ./setup.sh -t riscv64-zephyr-elf -h -c
+
+      - name: Cache west modules
+        uses: actions/cache@v4
+        with:
+          path: |
+            modules/
+            tools/
+            zephyr/
+            bootloader/
+          key: zy17w-west-modules-${{ hashFiles('app/west.yml') }}
+          restore-keys: |
+            zy17w-west-modules-
+
+      - name: Initialize west workspace and fetch ESP32 blobs
+        run: |
+          if [ ! -d .west ]; then
+            west init -l app
+          fi
+          west update --fetch-opt=--filter=tree:0
+          west zephyr-export
+          pip install -r zephyr/scripts/requirements-base.txt
+          west blobs fetch hal_espressif
+
+      - name: Validate ZMK hardware metadata
+        working-directory: app
+        run: west metadata check
+
+      - name: Build ZY-17W ESP32-C3 firmware
+        env:
+          ZEPHYR_SDK_INSTALL_DIR: /home/runner/zephyr-sdk-${{ env.ZEPHYR_SDK_VERSION }}
+        run: |
+          west build -p auto -b esp32c3_devkitm/esp32c3/zmk -s app -d build/zy17w -- -DSHIELD=zy17w
+
+      - name: Package single-file flashable release bundle
+        run: |
+          mkdir -p dist
+          cp build/zy17w/zephyr/zmk.bin dist/zy17w-zmk-esp32c3-0x0.bin
+          cp app/boards/shields/zy17w/README.zh-CN.md dist/README.zh-CN.md
+          cp app/boards/shields/zy17w/README.md dist/README.md
+          python3 -c '
+          from pathlib import Path
+          Path("dist/FLASH_GUIDE.md").write_text(
+              "# ZY-17W ZMK 零环境一键烧录指南 / Quick Flash Guide\n\n"
+              "1. Connect ZY-17W via a data-capable USB-C cable.\n"
+              "2. Open Chrome/Edge: https://espressif.github.io/esptool-js/\n"
+              "3. Click **Connect** and select `USB JTAG/serial debug unit` (baud `921600`).\n"
+              "   - If not listed, hold `BOOT`, tap `RST`, then release `BOOT`.\n"
+              "4. Set Flash Address to `0x0`, select `zy17w-zmk-esp32c3-0x0.bin`, and click **Program**.\n"
+              "5. Replug USB or press `RST`, then pair Bluetooth device **`ZY-17W`**.\n"
+              "6. Press `0 + .` simultaneously to unlock **ZMK Studio** (https://zmk.studio).\n\n"
+              "Command-line alternative:\n"
+              "```bash\n"
+              "esptool.py --chip esp32c3 --port <PORT> --baud 921600 write_flash 0x0 zy17w-zmk-esp32c3-0x0.bin\n"
+              "```\n",
+              encoding="utf-8",
+          )
+          '
+          (cd dist && sha256sum zy17w-zmk-esp32c3-0x0.bin > SHA256SUMS.txt)
+          (cd dist && zip -r zy17w-zmk-esp32c3-bundle.zip zy17w-zmk-esp32c3-0x0.bin SHA256SUMS.txt FLASH_GUIDE.md README.zh-CN.md README.md)
+          ls -lh dist/
+
+      - name: Upload workflow build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: zy17w-zmk-esp32c3-firmware
+          path: |
+            dist/zy17w-zmk-esp32c3-0x0.bin
+            dist/zy17w-zmk-esp32c3-bundle.zip
+            dist/SHA256SUMS.txt
+
+      - name: Publish GitHub Release on tag
+        if: startsWith(github.ref, 'refs/tags/zy17w-v')
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: |
+            dist/zy17w-zmk-esp32c3-0x0.bin
+            dist/zy17w-zmk-esp32c3-bundle.zip
+            dist/SHA256SUMS.txt
+            dist/FLASH_GUIDE.md
