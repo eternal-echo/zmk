@@ -1,0 +1,49 @@
+#include <dt-bindings/zmk/keys.h>
+#include <dt-bindings/zmk/radial.h>
+#include <behaviors.dtsi>
+#include <dt-bindings/zmk/kscan_mock.h>
+
+/ {
+    keymap {
+        compatible = "zmk,keymap";
+
+        default_layer {
+            bindings = <
+                &dial DIAL_PRESS &tog 1
+                &none            &none
+            >;
+            sensor-bindings = <&dial_rot>;
+        };
+
+        fine_layer {
+            bindings = <
+                &trans &trans
+                &none  &none
+            >;
+            sensor-bindings = <&dial_rot_fine>;
+        };
+    };
+
+    mock_encoder: mock_encoder {
+        compatible = "zmk,sensor-encoder-mock";
+        status = "okay";
+        event-startup-delay = <200>;
+        event-period = <200>;
+        events = <18 (-18) (-18) 18 (-18)>;
+    };
+
+    sensors: sensors {
+        compatible = "zmk,keymap-sensors";
+        sensors = <&mock_encoder>;
+        triggers-per-rotation = <20>;
+    };
+};
+
+&kscan {
+    events = <
+        ZMK_MOCK_PRESS(0,0,250)
+        ZMK_MOCK_RELEASE(0,0,200)
+        ZMK_MOCK_PRESS(0,1,50)
+        ZMK_MOCK_RELEASE(0,1,700)
+    >;
+};

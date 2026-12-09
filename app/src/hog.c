@@ -90,6 +90,15 @@ static struct hids_report mouse_feature = {
 
 #endif // IS_ENABLED(CONFIG_ZMK_POINTING)
 
+#if IS_ENABLED(CONFIG_ZMK_HID_RADIAL_CONTROLLER)
+
+static struct hids_report radial_input = {
+    .id = ZMK_HID_REPORT_ID_RADIAL,
+    .type = HIDS_INPUT,
+};
+
+#endif // IS_ENABLED(CONFIG_ZMK_HID_RADIAL_CONTROLLER)
+
 static bool host_requests_notification = false;
 static uint8_t ctrl_point;
 // static uint8_t proto_mode;
@@ -222,6 +231,17 @@ static ssize_t write_hids_mouse_feature_report(struct bt_conn *conn,
 
 #endif // IS_ENABLED(CONFIG_ZMK_POINTING)
 
+#if IS_ENABLED(CONFIG_ZMK_HID_RADIAL_CONTROLLER)
+
+static ssize_t read_hids_radial_input_report(struct bt_conn *conn, const struct bt_gatt_attr *attr,
+                                             void *buf, uint16_t len, uint16_t offset) {
+    struct zmk_hid_radial_report_body *report_body = &zmk_hid_get_radial_report()->body;
+    return bt_gatt_attr_read(conn, attr, buf, len, offset, report_body,
+                             sizeof(struct zmk_hid_radial_report_body));
+}
+
+#endif // IS_ENABLED(CONFIG_ZMK_HID_RADIAL_CONTROLLER)
+
 // static ssize_t write_proto_mode(struct bt_conn *conn,
 //                                 const struct bt_gatt_attr *attr,
 //                                 const void *buf, uint16_t len, uint16_t offset,
@@ -296,6 +316,14 @@ BT_GATT_SERVICE_DEFINE(
     BT_GATT_DESCRIPTOR(BT_UUID_HIDS_REPORT_REF, BT_GATT_PERM_READ_ENCRYPT, read_hids_report_ref,
                        NULL, &led_indicators),
 #endif // IS_ENABLED(CONFIG_ZMK_HID_INDICATORS)
+
+#if IS_ENABLED(CONFIG_ZMK_HID_RADIAL_CONTROLLER)
+    BT_GATT_CHARACTERISTIC(BT_UUID_HIDS_REPORT, BT_GATT_CHRC_READ | BT_GATT_CHRC_NOTIFY,
+                           BT_GATT_PERM_READ_ENCRYPT, read_hids_radial_input_report, NULL, NULL),
+    BT_GATT_CCC(input_ccc_changed, BT_GATT_PERM_READ_ENCRYPT | BT_GATT_PERM_WRITE_ENCRYPT),
+    BT_GATT_DESCRIPTOR(BT_UUID_HIDS_REPORT_REF, BT_GATT_PERM_READ_ENCRYPT, read_hids_report_ref,
+                       NULL, &radial_input),
+#endif // IS_ENABLED(CONFIG_ZMK_HID_RADIAL_CONTROLLER)
 
     BT_GATT_CHARACTERISTIC(BT_UUID_HIDS_CTRL_POINT, BT_GATT_CHRC_WRITE_WITHOUT_RESP,
                            BT_GATT_PERM_WRITE, NULL, write_ctrl_point, &ctrl_point));
@@ -462,7 +490,78 @@ int zmk_hog_send_mouse_report(struct zmk_hid_mouse_report_body *report) {
 };
 #endif // IS_ENABLED(CONFIG_ZMK_POINTING)
 
+#if IS_ENABLED(CONFIG_ZMK_HID_RADIAL_CONTROLLER)
+
+static const struct bt_gatt_attr *radial_notify_attr;
+
+K_MSGQ_DEFINE(zmk_hog_radial_msgq, sizeof(struct zmk_hid_radial_report_body),
+              CONFIG_ZMK_BLE_RADIAL_REPORT_QUEUE_SIZE, 4);
+
+static void send_radial_report_callback(struct k_work *work) {
+    struct zmk_hid_radial_report_body report;
+    while (k_msgq_get(&zmk_hog_radial_msgq, &report, K_NO_WAIT) == 0) {
+        struct bt_conn *conn = zmk_ble_active_profile_conn();
+        if (conn == NULL) {
+            return;
+        }
+        if (radial_notify_attr == NULL) {
+            LOG_ERR("Radial GATT notify attribute not initialized");
+            bt_conn_unref(conn);
+            return;
+        }
+
+        struct bt_gatt_notify_params notify_params = {
+            .attr = radial_notify_attr,
+            .data = &report,
+            .len = sizeof(report),
+        };
+
+        int err = bt_gatt_notify_cb(conn, &notify_params);
+        if (err == -EPERM) {
+            bt_conn_set_security(conn, BT_SECURITY_L2);
+        } else if (err) {
+            LOG_DBG("Error notifying radial report %d", err);
+        }
+
+        bt_conn_unref(conn);
+    }
+}
+
+K_WORK_DEFINE(hog_radial_work, send_radial_report_callback);
+
+int zmk_hog_send_radial_report(struct zmk_hid_radial_report_body *report) {
+    int err = k_msgq_put(&zmk_hog_radial_msgq, report, K_MSEC(100));
+    if (err) {
+        switch (err) {
+        case -EAGAIN: {
+            LOG_WRN("Radial message queue full, popping first message and queueing again");
+            struct zmk_hid_radial_report_body discarded_report;
+            k_msgq_get(&zmk_hog_radial_msgq, &discarded_report, K_NO_WAIT);
+            return zmk_hog_send_radial_report(report);
+        }
+        default:
+            LOG_WRN("Failed to queue radial report to send (%d)", err);
+            return err;
+        }
+    }
+
+    k_work_submit_to_queue(&hog_work_q, &hog_radial_work);
+
+    return 0;
+}
+#endif // IS_ENABLED(CONFIG_ZMK_HID_RADIAL_CONTROLLER)
+
 static int zmk_hog_init(void) {
+#if IS_ENABLED(CONFIG_ZMK_HID_RADIAL_CONTROLLER)
+    for (size_t i = 2; i < hog_svc.attr_count; i++) {
+        if (hog_svc.attrs[i].user_data == &radial_input) {
+            radial_notify_attr = &hog_svc.attrs[i - 2];
+            LOG_DBG("Resolved radial HOG notify attr at index %zu", i - 2);
+            break;
+        }
+    }
+#endif
+
     static const struct k_work_queue_config queue_config = {.name = "HID Over GATT Send Work"};
     k_work_queue_start(&hog_work_q, hog_q_stack, K_THREAD_STACK_SIZEOF(hog_q_stack),
                        CONFIG_ZMK_BLE_THREAD_PRIORITY, &queue_config);

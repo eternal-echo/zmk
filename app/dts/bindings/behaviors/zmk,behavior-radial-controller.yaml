@@ -1,0 +1,13 @@
+# Copyright (c) 2026 The ZMK Contributors
+# SPDX-License-Identifier: MIT
+
+description: |
+  Surface Dial / HID Radial Controller behavior.
+
+  Sends Microsoft Radial Controller HID input reports (Usage Page 0x01,
+  Usage 0x0E System Multi-Axis Controller, with 1-bit Button 1 and 15-bit
+  signed relative Dial rotation in 0.1 degree increments).
+
+compatible: "zmk,behavior-radial-controller"
+
+include: one_param.yaml

@@ -106,6 +106,13 @@ int zmk_endpoint_send_report(uint16_t usage_page);
 int zmk_endpoint_send_mouse_report();
 #endif // IS_ENABLED(CONFIG_ZMK_POINTING)
 
+#if IS_ENABLED(CONFIG_ZMK_HID_RADIAL_CONTROLLER)
+/**
+ * Sends the HID radial controller (Surface Dial) report to the selected endpoint.
+ */
+int zmk_endpoint_send_radial_report(void);
+#endif // IS_ENABLED(CONFIG_ZMK_HID_RADIAL_CONTROLLER)
+
 /**
  * Clears all HID reports for the selected endpoint.
  */

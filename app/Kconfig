@@ -129,6 +129,13 @@ config ZMK_HID_SEPARATE_MOD_RELEASE_REPORT
       Send a separate release event for the modifiers, to make sure the release
       of the modifier doesn't get recognized before the actual key's release event.
 
+config ZMK_HID_RADIAL_CONTROLLER
+    bool "HID Radial Controller (Surface Dial) Support"
+    help
+      Enable Microsoft Surface Dial / Windows Radial Controller HID collection
+      (Usage Page 0x01, Usage 0x0E System Multi-Axis Controller, Dial 0x37 +
+      Button 1) over BLE HOGP and USB HID.
+
 menu "Output Types"
 
 config ZMK_USB
@@ -218,6 +225,10 @@ config ZMK_BLE_CONSUMER_REPORT_QUEUE_SIZE
 
 config ZMK_BLE_MOUSE_REPORT_QUEUE_SIZE
     int "Max number of mouse HID reports to queue for sending over BLE"
+    default 20
+
+config ZMK_BLE_RADIAL_REPORT_QUEUE_SIZE
+    int "Max number of radial controller HID reports to queue for sending over BLE"
     default 20
 
 config ZMK_BLE_CLEAR_BONDS_ON_START

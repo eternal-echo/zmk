@@ -1,0 +1,41 @@
+/*
+ * Copyright (c) 2026 The ZMK Contributors
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
+#include <dt-bindings/zmk/behaviors.h>
+#include <dt-bindings/zmk/radial.h>
+
+/ {
+    behaviors {
+#if ZMK_BEHAVIOR_OMIT(DIAL)
+        /omit-if-no-ref/
+#endif
+        dial: radial_controller {
+            compatible = "zmk,behavior-radial-controller";
+            #binding-cells = <1>;
+            display-name = "Surface Dial";
+        };
+
+#if ZMK_BEHAVIOR_OMIT(DIAL_ROT)
+        /omit-if-no-ref/
+#endif
+        dial_rot: dial_rotate {
+            compatible = "zmk,behavior-sensor-rotate";
+            #sensor-binding-cells = <0>;
+            bindings = <&dial DIAL_CW>, <&dial DIAL_CCW>;
+            tap-ms = <1>;
+        };
+
+#if ZMK_BEHAVIOR_OMIT(DIAL_ROT_FINE)
+        /omit-if-no-ref/
+#endif
+        dial_rot_fine: dial_rotate_fine {
+            compatible = "zmk,behavior-sensor-rotate";
+            #sensor-binding-cells = <0>;
+            bindings = <&dial DIAL_CW_FINE>, <&dial DIAL_CCW_FINE>;
+            tap-ms = <1>;
+        };
+    };
+};

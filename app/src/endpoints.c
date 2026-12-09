@@ -300,6 +300,45 @@ int zmk_endpoint_send_mouse_report() {
 }
 #endif // IS_ENABLED(CONFIG_ZMK_POINTING)
 
+#if IS_ENABLED(CONFIG_ZMK_HID_RADIAL_CONTROLLER)
+int zmk_endpoint_send_radial_report(void) {
+    switch (current_instance.transport) {
+    case ZMK_TRANSPORT_NONE:
+        return 0;
+
+    case ZMK_TRANSPORT_USB: {
+#if IS_ENABLED(CONFIG_ZMK_USB)
+        int err = zmk_usb_hid_send_radial_report();
+        if (err) {
+            LOG_ERR("FAILED TO SEND RADIAL OVER USB: %d", err);
+        }
+        return err;
+#else
+        LOG_ERR("USB endpoint is not supported");
+        return -ENOTSUP;
+#endif /* IS_ENABLED(CONFIG_ZMK_USB) */
+    }
+
+    case ZMK_TRANSPORT_BLE: {
+#if IS_ENABLED(CONFIG_ZMK_BLE)
+        struct zmk_hid_radial_report *radial_report = zmk_hid_get_radial_report();
+        int err = zmk_hog_send_radial_report(&radial_report->body);
+        if (err) {
+            LOG_ERR("FAILED TO SEND RADIAL OVER HOG: %d", err);
+        }
+        return err;
+#else
+        LOG_ERR("BLE HOG endpoint is not supported");
+        return -ENOTSUP;
+#endif /* IS_ENABLED(CONFIG_ZMK_BLE) */
+    }
+    }
+
+    LOG_ERR("Unhandled endpoint transport %d", current_instance.transport);
+    return -ENOTSUP;
+}
+#endif // IS_ENABLED(CONFIG_ZMK_HID_RADIAL_CONTROLLER)
+
 #if IS_ENABLED(CONFIG_SETTINGS)
 
 // Type for the deprecated SETTING_PREFERRED_TRANSPORT_V1 setting. To maintain backwards
@@ -474,9 +513,15 @@ void zmk_endpoint_clear_reports(void) {
 #if IS_ENABLED(CONFIG_ZMK_POINTING)
     zmk_hid_mouse_clear();
 #endif // IS_ENABLED(CONFIG_ZMK_POINTING)
+#if IS_ENABLED(CONFIG_ZMK_HID_RADIAL_CONTROLLER)
+    zmk_hid_radial_clear();
+#endif // IS_ENABLED(CONFIG_ZMK_HID_RADIAL_CONTROLLER)
 
     zmk_endpoint_send_report(HID_USAGE_KEY);
     zmk_endpoint_send_report(HID_USAGE_CONSUMER);
+#if IS_ENABLED(CONFIG_ZMK_HID_RADIAL_CONTROLLER)
+    zmk_endpoint_send_radial_report();
+#endif // IS_ENABLED(CONFIG_ZMK_HID_RADIAL_CONTROLLER)
 }
 
 static void update_current_endpoint(void) {

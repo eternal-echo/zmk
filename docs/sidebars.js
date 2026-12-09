@@ -78,6 +78,7 @@ module.exports = {
             "keymaps/behaviors/caps-word",
             "keymaps/behaviors/key-repeat",
             "keymaps/behaviors/sensor-rotate",
+            "keymaps/behaviors/radial-controller",
             "keymaps/behaviors/mouse-emulation",
             "keymaps/behaviors/reset",
             "keymaps/behaviors/bluetooth",

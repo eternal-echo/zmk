@@ -76,6 +76,7 @@
 #define ZMK_HID_REPORT_ID_LEDS 0x01
 #define ZMK_HID_REPORT_ID_CONSUMER 0x02
 #define ZMK_HID_REPORT_ID_MOUSE 0x03
+#define ZMK_HID_REPORT_ID_RADIAL 0x04
 
 #ifndef HID_ITEM_TAG_PUSH
 #define HID_ITEM_TAG_PUSH 0xA
@@ -95,6 +96,24 @@
 
 #ifndef HID_PHYSICAL_MAX8
 #define HID_PHYSICAL_MAX8(a) HID_ITEM(HID_ITEM_TAG_PHYSICAL_MAX, HID_ITEM_TYPE_GLOBAL, 1), a
+#endif
+
+#ifndef HID_PHYSICAL_MIN16
+#define HID_PHYSICAL_MIN16(a, b)                                                                   \
+    HID_ITEM(HID_ITEM_TAG_PHYSICAL_MIN, HID_ITEM_TYPE_GLOBAL, 2), a, b
+#endif
+
+#ifndef HID_PHYSICAL_MAX16
+#define HID_PHYSICAL_MAX16(a, b)                                                                   \
+    HID_ITEM(HID_ITEM_TAG_PHYSICAL_MAX, HID_ITEM_TYPE_GLOBAL, 2), a, b
+#endif
+
+#ifndef HID_UNIT_EXPONENT
+#define HID_UNIT_EXPONENT(a) HID_ITEM(HID_ITEM_TAG_UNIT_EXPONENT, HID_ITEM_TYPE_GLOBAL, 1), a
+#endif
+
+#ifndef HID_UNIT
+#define HID_UNIT(a) HID_ITEM(HID_ITEM_TAG_UNIT, HID_ITEM_TYPE_GLOBAL, 1), a
 #endif
 
 #define HID_USAGE16(a, b) HID_ITEM(HID_ITEM_TAG_USAGE, HID_ITEM_TYPE_LOCAL, 2), a, b
@@ -253,6 +272,38 @@ static const uint8_t zmk_hid_report_desc[] = {
     HID_END_COLLECTION,
     HID_END_COLLECTION,
 #endif // IS_ENABLED(CONFIG_ZMK_POINTING)
+
+#if IS_ENABLED(CONFIG_ZMK_HID_RADIAL_CONTROLLER)
+    HID_USAGE_PAGE(HID_USAGE_GEN_DESKTOP),
+    HID_USAGE(0x0E), /* System Multi-Axis Controller (Surface Dial / Radial Controller) */
+    HID_COLLECTION(HID_COLLECTION_APPLICATION),
+    HID_REPORT_ID(ZMK_HID_REPORT_ID_RADIAL),
+    HID_USAGE_PAGE(0x0D), /* Digitizers */
+    HID_USAGE(0x21),      /* Puck */
+    HID_COLLECTION(HID_COLLECTION_PHYSICAL),
+    /* Button 1 (1 bit) */
+    HID_USAGE_PAGE(HID_USAGE_BUTTON),
+    HID_USAGE(0x01),
+    HID_REPORT_COUNT(0x01),
+    HID_REPORT_SIZE(0x01),
+    HID_LOGICAL_MIN8(0x00),
+    HID_LOGICAL_MAX8(0x01),
+    HID_INPUT(ZMK_HID_MAIN_VAL_DATA | ZMK_HID_MAIN_VAL_VAR | ZMK_HID_MAIN_VAL_ABS),
+    /* Dial (15-bit signed relative rotation in 0.1 degree units, -3600..+3600) */
+    HID_USAGE_PAGE(HID_USAGE_GEN_DESKTOP),
+    HID_USAGE(0x37), /* Dial */
+    HID_REPORT_COUNT(0x01),
+    HID_REPORT_SIZE(0x0F),
+    HID_UNIT_EXPONENT(0x0F), /* -1 (tenths) */
+    HID_UNIT(0x14),          /* Degrees (English Rotation) */
+    HID_PHYSICAL_MIN16(0xF0, 0xF1),
+    HID_PHYSICAL_MAX16(0x10, 0x0E),
+    HID_LOGICAL_MIN16(0xF0, 0xF1),
+    HID_LOGICAL_MAX16(0x10, 0x0E),
+    HID_INPUT(ZMK_HID_MAIN_VAL_DATA | ZMK_HID_MAIN_VAL_VAR | ZMK_HID_MAIN_VAL_REL),
+    HID_END_COLLECTION,
+    HID_END_COLLECTION,
+#endif // IS_ENABLED(CONFIG_ZMK_HID_RADIAL_CONTROLLER)
 };
 
 #if IS_ENABLED(CONFIG_ZMK_USB_BOOT)
@@ -341,6 +392,18 @@ struct zmk_hid_mouse_resolution_feature_report {
 
 #endif // IS_ENABLED(CONFIG_ZMK_POINTING)
 
+#if IS_ENABLED(CONFIG_ZMK_HID_RADIAL_CONTROLLER)
+struct zmk_hid_radial_report_body {
+    /* Bit 0: button state; Bits 1..15: signed 15-bit relative rotation (0.1 deg), LE */
+    uint16_t data;
+} __packed;
+
+struct zmk_hid_radial_report {
+    uint8_t report_id;
+    struct zmk_hid_radial_report_body body;
+} __packed;
+#endif // IS_ENABLED(CONFIG_ZMK_HID_RADIAL_CONTROLLER)
+
 zmk_mod_flags_t zmk_hid_get_explicit_mods(void);
 int zmk_hid_register_mod(zmk_mod_t modifier);
 int zmk_hid_unregister_mod(zmk_mod_t modifier);
@@ -390,3 +453,11 @@ zmk_hid_boot_report_t *zmk_hid_get_boot_report();
 #if IS_ENABLED(CONFIG_ZMK_POINTING)
 struct zmk_hid_mouse_report *zmk_hid_get_mouse_report();
 #endif // IS_ENABLED(CONFIG_ZMK_POINTING)
+
+#if IS_ENABLED(CONFIG_ZMK_HID_RADIAL_CONTROLLER)
+int zmk_hid_radial_button_press(void);
+int zmk_hid_radial_button_release(void);
+void zmk_hid_radial_rotation_set(int16_t deci_deg);
+void zmk_hid_radial_clear(void);
+struct zmk_hid_radial_report *zmk_hid_get_radial_report(void);
+#endif // IS_ENABLED(CONFIG_ZMK_HID_RADIAL_CONTROLLER)

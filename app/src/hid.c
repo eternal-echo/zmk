@@ -6,6 +6,7 @@
 
 #include "zmk/keys.h"
 #include <zephyr/logging/log.h>
+#include <zephyr/sys/byteorder.h>
 LOG_MODULE_DECLARE(zmk, CONFIG_ZMK_LOG_LEVEL);
 
 #include <zmk/hid.h>
@@ -32,6 +33,23 @@ static struct zmk_hid_mouse_report mouse_report = {
     .body = {.buttons = 0, .d_x = 0, .d_y = 0, .d_scroll_y = 0, .d_scroll_x = 0}};
 
 #endif // IS_ENABLED(CONFIG_ZMK_POINTING)
+
+#if IS_ENABLED(CONFIG_ZMK_HID_RADIAL_CONTROLLER)
+
+static struct zmk_hid_radial_report radial_report = {
+    .report_id = ZMK_HID_REPORT_ID_RADIAL,
+    .body = {.data = 0},
+};
+static int radial_button_count = 0;
+static int16_t radial_rotation = 0;
+
+static void radial_pack_report(void) {
+    uint16_t btn = (radial_button_count > 0) ? 1U : 0U;
+    uint16_t rot = ((uint16_t)radial_rotation) & 0x7FFFU;
+    radial_report.body.data = sys_cpu_to_le16(btn | (rot << 1));
+}
+
+#endif // IS_ENABLED(CONFIG_ZMK_HID_RADIAL_CONTROLLER)
 
 // Keep track of how often a modifier was pressed.
 // Only release the modifier if the count is 0.
@@ -477,3 +495,43 @@ struct zmk_hid_consumer_report *zmk_hid_get_consumer_report(void) { return &cons
 struct zmk_hid_mouse_report *zmk_hid_get_mouse_report(void) { return &mouse_report; }
 
 #endif // IS_ENABLED(CONFIG_ZMK_POINTING)
+
+#if IS_ENABLED(CONFIG_ZMK_HID_RADIAL_CONTROLLER)
+
+int zmk_hid_radial_button_press(void) {
+    radial_button_count++;
+    radial_pack_report();
+    LOG_DBG("Radial button pressed (count=%d, raw=0x%04X)", radial_button_count,
+            sys_le16_to_cpu(radial_report.body.data));
+    return 0;
+}
+
+int zmk_hid_radial_button_release(void) {
+    if (radial_button_count <= 0) {
+        LOG_ERR("Tried to release radial button too often");
+        return -EINVAL;
+    }
+    radial_button_count--;
+    radial_pack_report();
+    LOG_DBG("Radial button released (count=%d, raw=0x%04X)", radial_button_count,
+            sys_le16_to_cpu(radial_report.body.data));
+    return 0;
+}
+
+void zmk_hid_radial_rotation_set(int16_t deci_deg) {
+    radial_rotation = CLAMP(deci_deg, -3600, 3600);
+    radial_pack_report();
+    LOG_DBG("Radial rotation set to %d (0.1 deg, raw=0x%04X)", radial_rotation,
+            sys_le16_to_cpu(radial_report.body.data));
+}
+
+void zmk_hid_radial_clear(void) {
+    radial_button_count = 0;
+    radial_rotation = 0;
+    radial_report.body.data = 0;
+    LOG_DBG("Radial report cleared");
+}
+
+struct zmk_hid_radial_report *zmk_hid_get_radial_report(void) { return &radial_report; }
+
+#endif // IS_ENABLED(CONFIG_ZMK_HID_RADIAL_CONTROLLER)
