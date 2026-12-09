@@ -34,23 +34,23 @@ Pre-built single-file binaries are published automatically via GitHub Actions on
 
 ## Hardware Pinout
 
-| Function | ESP32-C3 GPIO | Electrical / Driver Configuration |
-| --- | --- | --- |
-| Matrix Sense `COL0..3` | `GPIO0, 1, 2, 3` | `GPIO_ACTIVE_HIGH \| GPIO_PULL_DOWN`, RTC HIGH deep-sleep wakeup |
-| Matrix Drive `ROW0..4` | `GPIO6, 7, 8, 9, 10` | `GPIO_ACTIVE_HIGH` (`col-drive-inactive`); `ROW4` DIP switches `hw(4,1)/(4,3)` masked |
-| EC11 Encoder A / B / Press | `GPIO13` / `GPIO12` / `hw(2,3)` | `GPIO_ACTIVE_LOW \| GPIO_PULL_UP`, `steps = 40`, `triggers-per-rotation = 20` |
-| AI32C Touch Slider `TO1` / `TO2` | `GPIO5` / `GPIO4` | `GPIO_ACTIVE_LOW \| GPIO_PULL_UP`, dual-edge IRQ + RTC LOW deep-sleep wakeup |
-| WS2812B Data (`DI`) | `GPIO20` (`SPIM2_MOSI`) | `worldsemi,ws2812-spi`, `6.4 MHz + spi-cpha`, `0xC0/0xF0`, 18 LEDs (`#0` indicator + `#1..17` keys) |
-| WS2812B Power MOSFET (`LPW`) | `GPIO21` (`AO3401` Gate) | `zmk,ext-power-generic` (`GPIO_ACTIVE_LOW`: LOW = ON, HIGH = OFF) |
+| Function                         | ESP32-C3 GPIO                   | Electrical / Driver Configuration                                                                   |
+| -------------------------------- | ------------------------------- | --------------------------------------------------------------------------------------------------- |
+| Matrix Sense `COL0..3`           | `GPIO0, 1, 2, 3`                | `GPIO_ACTIVE_HIGH \| GPIO_PULL_DOWN`, RTC HIGH deep-sleep wakeup                                    |
+| Matrix Drive `ROW0..4`           | `GPIO6, 7, 8, 9, 10`            | `GPIO_ACTIVE_HIGH` (`col-drive-inactive`); `ROW4` DIP switches `hw(4,1)/(4,3)` masked               |
+| EC11 Encoder A / B / Press       | `GPIO13` / `GPIO12` / `hw(2,3)` | `GPIO_ACTIVE_LOW \| GPIO_PULL_UP`, `steps = 40`, `triggers-per-rotation = 20`                       |
+| AI32C Touch Slider `TO1` / `TO2` | `GPIO5` / `GPIO4`               | `GPIO_ACTIVE_LOW \| GPIO_PULL_UP`, dual-edge IRQ + RTC LOW deep-sleep wakeup                        |
+| WS2812B Data (`DI`)              | `GPIO20` (`SPIM2_MOSI`)         | `worldsemi,ws2812-spi`, `6.4 MHz + spi-cpha`, `0xC0/0xF0`, 18 LEDs (`#0` indicator + `#1..17` keys) |
+| WS2812B Power MOSFET (`LPW`)     | `GPIO21` (`AO3401` Gate)        | `zmk,ext-power-generic` (`GPIO_ACTIVE_LOW`: LOW = ON, HIGH = OFF)                                   |
 
 ## Default Keymap Layers
 
-| Layer | Access | Keys | EC11 Knob | AI32C Slider |
-| --- | --- | --- | --- | --- |
-| **0 · Numpad** | Default | Standard 17-key numpad; hold `NumLock` for L1; knob press = Mute | Volume Up / Down | Swipe Up/Down = Brightness ±15% · Double-tap = 6 RGB modes · Top 1 s hold = Lock |
-| **1 · Fn** | Hold `NumLock` | `7/8/9` BLE profile 0–2; `//*/-` BLE next/clear; `1..6/+/knob` RGB; `0` Studio unlock; `.` L2; `Enter` L3 | `Ctrl+Tab` / `Ctrl+Shift+Tab` | Same as L0 |
-| **2 · Dial** | `Fn + .` | Undo/Redo/Copy/Paste, arrows, zoom, Space, exit to L0; knob press = `&dial DIAL_PRESS` | Native Surface Dial ±5° (`&dial_rot_fine`) | Same as L0 |
-| **3 · Power** | `NumLock + -` or `Fn + Enter` | Keys `0..8` switch cordless multimeter power modes `0..8`; `-` reboot; `NumLock/9/Enter` exit | Volume Up / Down | Same as L0 |
+| Layer          | Access                        | Keys                                                                                                      | EC11 Knob                                  | AI32C Slider                                                                     |
+| -------------- | ----------------------------- | --------------------------------------------------------------------------------------------------------- | ------------------------------------------ | -------------------------------------------------------------------------------- |
+| **0 · Numpad** | Default                       | Standard 17-key numpad; hold `NumLock` for L1; knob press = Mute                                          | Volume Up / Down                           | Swipe Up/Down = Brightness ±15% · Double-tap = 6 RGB modes · Top 1 s hold = Lock |
+| **1 · Fn**     | Hold `NumLock`                | `7/8/9` BLE profile 0–2; `//*/-` BLE next/clear; `1..6/+/knob` RGB; `0` Studio unlock; `.` L2; `Enter` L3 | `Ctrl+Tab` / `Ctrl+Shift+Tab`              | Same as L0                                                                       |
+| **2 · Dial**   | `Fn + .`                      | Undo/Redo/Copy/Paste, arrows, zoom, Space, exit to L0; knob press = `&dial DIAL_PRESS`                    | Native Surface Dial ±5° (`&dial_rot_fine`) | Same as L0                                                                       |
+| **3 · Power**  | `NumLock + -` or `Fn + Enter` | Keys `0..8` switch cordless multimeter power modes `0..8`; `-` reboot; `NumLock/9/Enter` exit             | Volume Up / Down                           | Same as L0                                                                       |
 
 - **Global Combos**: `0 + .` unlocks ZMK Studio; `NumLock + -` toggles Layer 3 Power Bench.
 
@@ -58,17 +58,17 @@ Pre-built single-file binaries are published automatically via GitHub Actions on
 
 Measured via an Alientek UT70 16-bit USB meter (`19f5:6666`, independently powered via its isolated HID port to remove meter self-consumption) on USB-C 5 V (`R_bus = 0.894 Ω`, $R^2 > 0.9999$):
 
-| Mode / State | Shell Command | USB-C 5 V Voltage | Measured Current | Measured Power | Notes |
-| --- | --- | --- | --- | --- | --- |
-| **Mode 0** (100% Pure White) | `zy17w pwr mode 0` | `4.5597 V` | `444.01 mA` | `2024.5 mW` | `+396.5 mA` net RGB (`22.0 mA/LED`) |
-| **Daily L0** (35% Pure White) | `zy17w diag rgb white` | `4.7834 V` | `193.86 mA` | `927.3 mW` | `USB_DESK` default (0 Hz static) |
-| **Mode 1** (20% Pure White) | `zy17w pwr mode 1` | `4.8387 V` | `134.06 mA` | `648.7 mW` | `+86.6 mA` net RGB |
-| **Mode L5** (35% Rainbow Swirl) | `zy17w diag rgb swirl` | `4.8494 V` | `123.85 mA` | `600.6 mW` | 36% lower than 35% Pure White |
-| **Black MOSFET ON** (control) | `zy17w diag rgb black` | `4.9102 V` | `53.52 mA` | `262.8 mW` | WS2812B static dark-current baseline |
-| **Mode 2** (`ACTIVE`, MOSFET OFF) | `zy17w pwr mode 2` | `4.9163 V` | `47.51 mA` | `233.6 mW` | MOSFET cut saves **`6.02 mA` (`334 μA/LED`)** |
-| **Mode 3 / 4** (`BLE IDLE` / `ADV`) | `zy17w pwr mode 3/4` | `4.917 V` | `47.78 / 48.09 mA` | `234.9 / 236.4 mW` | ESP32-C3 Zephyr BLE lacks Modem Sleep |
-| **Mode 5** (`bt_disable()`) | `zy17w pwr mode 5` | `4.9391 V` | `21.71 mA` | `107.2 mW` | BLE RF overhead = **`26.07 mA`** |
-| **Mode 6** (`DEEP SLEEP`, `XTAL AUTO`) | `zy17w pwr mode 6 10` | `4.9538 V` | **`3.25–3.90 mA`** | `16.1–19.4 mW` | `-92.8%` vs Mode 2; 6-group ablation proves firmware overhead is only **`78 μA`** |
+| Mode / State                           | Shell Command          | USB-C 5 V Voltage | Measured Current   | Measured Power     | Notes                                                                             |
+| -------------------------------------- | ---------------------- | ----------------- | ------------------ | ------------------ | --------------------------------------------------------------------------------- |
+| **Mode 0** (100% Pure White)           | `zy17w pwr mode 0`     | `4.5597 V`        | `444.01 mA`        | `2024.5 mW`        | `+396.5 mA` net RGB (`22.0 mA/LED`)                                               |
+| **Daily L0** (35% Pure White)          | `zy17w diag rgb white` | `4.7834 V`        | `193.86 mA`        | `927.3 mW`         | `USB_DESK` default (0 Hz static)                                                  |
+| **Mode 1** (20% Pure White)            | `zy17w pwr mode 1`     | `4.8387 V`        | `134.06 mA`        | `648.7 mW`         | `+86.6 mA` net RGB                                                                |
+| **Mode L5** (35% Rainbow Swirl)        | `zy17w diag rgb swirl` | `4.8494 V`        | `123.85 mA`        | `600.6 mW`         | 36% lower than 35% Pure White                                                     |
+| **Black MOSFET ON** (control)          | `zy17w diag rgb black` | `4.9102 V`        | `53.52 mA`         | `262.8 mW`         | WS2812B static dark-current baseline                                              |
+| **Mode 2** (`ACTIVE`, MOSFET OFF)      | `zy17w pwr mode 2`     | `4.9163 V`        | `47.51 mA`         | `233.6 mW`         | MOSFET cut saves **`6.02 mA` (`334 μA/LED`)**                                     |
+| **Mode 3 / 4** (`BLE IDLE` / `ADV`)    | `zy17w pwr mode 3/4`   | `4.917 V`         | `47.78 / 48.09 mA` | `234.9 / 236.4 mW` | ESP32-C3 Zephyr BLE lacks Modem Sleep                                             |
+| **Mode 5** (`bt_disable()`)            | `zy17w pwr mode 5`     | `4.9391 V`        | `21.71 mA`         | `107.2 mW`         | BLE RF overhead = **`26.07 mA`**                                                  |
+| **Mode 6** (`DEEP SLEEP`, `XTAL AUTO`) | `zy17w pwr mode 6 10`  | `4.9538 V`        | **`3.25–3.90 mA`** | `16.1–19.4 mW`     | `-92.8%` vs Mode 2; 6-group ablation proves firmware overhead is only **`78 μA`** |
 
 ### Why USB-C 5 V Deep Sleep Reads ~3.3 mA (Hardware Breakdown)
 

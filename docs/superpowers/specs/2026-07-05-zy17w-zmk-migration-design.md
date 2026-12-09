@@ -11,14 +11,14 @@ Migrate the ZY-17W 17-key ESP32-C3 Bluetooth numpad from a standalone Zephyr pro
 
 ## Hardware Reference
 
-| Component | Pin(s) | Function |
-|-----------|---------|----------|
-| Matrix rows | GPIO6-10 | 5 rows, output HIGH during scan |
-| Matrix cols | GPIO0-3 | 4 columns, input with pull-down |
-| WS2812B | GPIO20 (UART0 TX) | Per-key RGB (deferred) |
-| LED power | GPIO21 (active low) | WS2812B supply gating (deferred) |
-| Sleep switch | GPIO11 | Deep sleep control (deferred) |
-| EC11 encoder | GPIO12-13 | Rotary encoder (deferred) |
+| Component    | Pin(s)              | Function                         |
+| ------------ | ------------------- | -------------------------------- |
+| Matrix rows  | GPIO6-10            | 5 rows, output HIGH during scan  |
+| Matrix cols  | GPIO0-3             | 4 columns, input with pull-down  |
+| WS2812B      | GPIO20 (UART0 TX)   | Per-key RGB (deferred)           |
+| LED power    | GPIO21 (active low) | WS2812B supply gating (deferred) |
+| Sleep switch | GPIO11              | Deep sleep control (deferred)    |
+| EC11 encoder | GPIO12-13           | Rotary encoder (deferred)        |
 
 MCU: ESP32-C3-MINI, BLE via `esp32_bt_hci`.
 
@@ -39,12 +39,12 @@ Extends Zephyr's `esp32c3_devkitm` board. Minimal definition since Zephyr alread
 
 ### Files
 
-| File | Purpose |
-|------|---------|
-| `board.yml` | Board metadata, extends `esp32c3_devkitm` |
-| `esp32c3_mini_zmk.dts` | Include Zephyr native board DTS |
-| `esp32c3_mini_zmk_defconfig` | Build defaults for ZMK on ESP32-C3 |
-| `Kconfig.esp32c3_mini` | Board-level Kconfig options |
+| File                         | Purpose                                   |
+| ---------------------------- | ----------------------------------------- |
+| `board.yml`                  | Board metadata, extends `esp32c3_devkitm` |
+| `esp32c3_mini_zmk.dts`       | Include Zephyr native board DTS           |
+| `esp32c3_mini_zmk_defconfig` | Build defaults for ZMK on ESP32-C3        |
+| `Kconfig.esp32c3_mini`       | Board-level Kconfig options               |
 
 ### board.yml
 
@@ -75,14 +75,14 @@ Defines the 5x4 matrix, keymap, and BLE configuration for the numpad layout.
 
 ### Files
 
-| File | Purpose |
-|------|---------|
-| `zy17w.overlay` | KSCAN matrix GPIO config, physical layout |
-| `zy17w.keymap` | 17-key numpad key bindings |
-| `zy17w.conf` | Kconfig: BLE, device name |
-| `zy17w.zmk.yml` | Shield metadata |
-| `Kconfig.shield` | Shield Kconfig entry |
-| `Kconfig.defconfig` | Shield default configs |
+| File                | Purpose                                   |
+| ------------------- | ----------------------------------------- |
+| `zy17w.overlay`     | KSCAN matrix GPIO config, physical layout |
+| `zy17w.keymap`      | 17-key numpad key bindings                |
+| `zy17w.conf`        | Kconfig: BLE, device name                 |
+| `zy17w.zmk.yml`     | Shield metadata                           |
+| `Kconfig.shield`    | Shield Kconfig entry                      |
+| `Kconfig.defconfig` | Shield default configs                    |
 
 ### zy17w.overlay
 
@@ -157,17 +157,18 @@ hardware:
 ZMK uses **ZMK Studio** (Protobuf RPC) for keyboard debug and control, not Zephyr shell commands.
 
 For ESP32-C3:
+
 - USB CDC ACM transport is not available (ESP32-C3 has USB Serial/JTAG, not UDC)
 - **BLE GATT transport** is the viable Studio channel: `CONFIG_ZMK_STUDIO_TRANSPORT_BLE=y`
 - Deferred to post-initial-migration; core functionality first
 
 ## Testing Strategy
 
-| Level | Method | What it verifies |
-|-------|--------|-----------------|
-| L1 | native_sim + kscan_mock | Keymap bindings, ZMK behavior logic |
-| L2 | west build -b esp32c3_mini/zmk | DTS and Kconfig compile without errors |
-| L3 | west flash to ESP32-C3 | GPIO matrix scan, BLE connection, HID output |
+| Level | Method                         | What it verifies                             |
+| ----- | ------------------------------ | -------------------------------------------- |
+| L1    | native_sim + kscan_mock        | Keymap bindings, ZMK behavior logic          |
+| L2    | west build -b esp32c3_mini/zmk | DTS and Kconfig compile without errors       |
+| L3    | west flash to ESP32-C3         | GPIO matrix scan, BLE connection, HID output |
 
 BabbleSim (nRF52 radio simulator) is not available for ESP32-C3.
 
@@ -196,13 +197,13 @@ ZMK build system auto-merges board DTS + shield overlay.
 
 These are out of scope for the initial migration, to be added incrementally:
 
-| Feature | ZMK mechanism | Notes |
-|---------|---------------|-------|
-| WS2812B RGB (17 per-key) | `zmk,underglow` or custom LED driver | Needs UART0 + DMA + power gating |
-| EC11 encoder | `zmk,encoders` | GPIO12-13 |
-| Deep sleep switch | ZMK power management | GPIO11 |
-| Battery | `zmk,battery` | No hardware for voltage measurement |
-| ZMK Studio | `CONFIG_ZMK_STUDIO_TRANSPORT_BLE` | BLE GATT debug channel |
+| Feature                  | ZMK mechanism                        | Notes                               |
+| ------------------------ | ------------------------------------ | ----------------------------------- |
+| WS2812B RGB (17 per-key) | `zmk,underglow` or custom LED driver | Needs UART0 + DMA + power gating    |
+| EC11 encoder             | `zmk,encoders`                       | GPIO12-13                           |
+| Deep sleep switch        | ZMK power management                 | GPIO11                              |
+| Battery                  | `zmk,battery`                        | No hardware for voltage measurement |
+| ZMK Studio               | `CONFIG_ZMK_STUDIO_TRANSPORT_BLE`    | BLE GATT debug channel              |
 
 ## Risks
 

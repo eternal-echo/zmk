@@ -67,9 +67,9 @@ static const uint8_t zy17w_col_sense_pins[] = {0, 1, 2, 3};
 static const uint8_t zy17w_touch_pins[] = {4, 5};
 #define ZY17W_POW_PIN 21
 
-#define USB_IDLE_LED_OFF_SEC      300U  /* 5 min idle LED off when on USB */
-#define BATTERY_IDLE_LED_OFF_SEC  30U   /* 30 s idle LED off when on Battery */
-#define BATTERY_AUTO_SLEEP_SEC    1200U /* 20 min auto deep sleep on Battery */
+#define USB_IDLE_LED_OFF_SEC 300U    /* 5 min idle LED off when on USB */
+#define BATTERY_IDLE_LED_OFF_SEC 30U /* 30 s idle LED off when on Battery */
+#define BATTERY_AUTO_SLEEP_SEC 1200U /* 20 min auto deep sleep on Battery */
 
 enum zy17w_pwr_policy_mode {
     ZY_POLICY_AUTO = 0,
@@ -204,8 +204,8 @@ static void note_user_activity(void) {
  * ESP32-C3 Clean Deep Sleep Entry with Wakeup Coverage & Pad Hold
  * ========================================================================= */
 static void zy17w_enter_deep_sleep(bool pd_xtal_auto, uint32_t wake_timer_sec) {
-    LOG_INF("Entering ESP32-C3 deep sleep (xtal=%s, timer=%us)...",
-            pd_xtal_auto ? "AUTO" : "ON", wake_timer_sec);
+    LOG_INF("Entering ESP32-C3 deep sleep (xtal=%s, timer=%us)...", pd_xtal_auto ? "AUTO" : "ON",
+            wake_timer_sec);
 
     zmk_endpoint_clear_reports();
     k_msleep(50);
@@ -287,8 +287,7 @@ static void zy17w_enter_deep_sleep(bool pd_xtal_auto, uint32_t wake_timer_sec) {
 
     gpio_ll_deep_sleep_hold_en(&GPIO);
 
-    esp_sleep_pd_config(ESP_PD_DOMAIN_XTAL,
-                        pd_xtal_auto ? ESP_PD_OPTION_AUTO : ESP_PD_OPTION_ON);
+    esp_sleep_pd_config(ESP_PD_DOMAIN_XTAL, pd_xtal_auto ? ESP_PD_OPTION_AUTO : ESP_PD_OPTION_ON);
 
     LOG_INF("Deep sleep armed: high_wake=0x%llx low_wake=0x%llx", high_wake_mask, low_wake_mask);
     k_msleep(30); /* Flush USB serial logs */
@@ -305,7 +304,8 @@ static void zy17w_enter_deep_sleep(bool pd_xtal_auto, uint32_t wake_timer_sec) {
  *      all ESP32-C3 sleep domains OFF/AUTO; ONLY GPIO21 HIGH held
  *   3: Same as 2, EXCEPT GPIO21 DISCONNECTED (Hi-Z float, NO hold) -> tests POW_PIN circuit
  *   4: Same as 2, EXCEPT GPIO21 LOW held (MOSFET ON, black LEDs) -> measures WS2812B sleep leak
- *   5: Same as 2, EXCEPT GPIO6..10,12,13,20 forced OUTPUT_LOW held -> tests external pull-up/LED leak
+ *   5: Same as 2, EXCEPT GPIO6..10,12,13,20 forced OUTPUT_LOW held -> tests external pull-up/LED
+ * leak
  */
 static void zy17w_deep_sleep_iso(uint8_t variant, uint32_t wake_timer_sec) {
     if (wake_timer_sec < 4 || wake_timer_sec > 60) {
@@ -316,8 +316,8 @@ static void zy17w_deep_sleep_iso(uint8_t variant, uint32_t wake_timer_sec) {
         return;
     }
 
-    LOG_INF("Entering deep-sleep isolation probe variant=%u (timer=%us)...",
-            variant, wake_timer_sec);
+    LOG_INF("Entering deep-sleep isolation probe variant=%u (timer=%us)...", variant,
+            wake_timer_sec);
 
     zmk_endpoint_clear_reports();
     k_msleep(30);
@@ -821,9 +821,8 @@ static int cmd_zy_status(const struct shell *sh, size_t argc, char **argv) {
 
 #if IS_ENABLED(CONFIG_ZMK_STUDIO)
     shell_print(sh, "ZMK Studio:    %s",
-                zmk_studio_core_get_lock_state() == ZMK_STUDIO_CORE_LOCK_STATE_UNLOCKED
-                    ? "UNLOCKED"
-                    : "LOCKED");
+                zmk_studio_core_get_lock_state() == ZMK_STUDIO_CORE_LOCK_STATE_UNLOCKED ? "UNLOCKED"
+                                                                                        : "LOCKED");
 #endif
 
     shell_print(sh, "Lighting:      %s | Mode %u (%s) | bri=%u%% (cap %u%%) | MOSFET=%s",
@@ -897,10 +896,11 @@ static int cmd_zy_pwr_stats(const struct shell *sh, size_t argc, char **argv) {
         shell_print(sh, "RTC residency counters reset");
         return 0;
     }
-    shell_print(sh, "RTC Residency: boots=%u wakes=%u usb=%us bat=%us rgb_on=%us dark_act=%us dark_idle=%us",
-                rtc_stats.cold_boots, rtc_stats.sleep_wakes, rtc_stats.sec_usb_host,
-                rtc_stats.sec_battery, rtc_stats.sec_rgb_on, rtc_stats.sec_dark_active,
-                rtc_stats.sec_dark_idle);
+    shell_print(
+        sh,
+        "RTC Residency: boots=%u wakes=%u usb=%us bat=%us rgb_on=%us dark_act=%us dark_idle=%us",
+        rtc_stats.cold_boots, rtc_stats.sleep_wakes, rtc_stats.sec_usb_host, rtc_stats.sec_battery,
+        rtc_stats.sec_rgb_on, rtc_stats.sec_dark_active, rtc_stats.sec_dark_idle);
     return 0;
 }
 
@@ -952,8 +952,9 @@ static int cmd_zy_diag_gpio(const struct shell *sh, size_t argc, char **argv) {
                 (raw_oen >> 9) & 1, (raw_oen >> 10) & 1);
     shell_print(sh, "  EC11 Encoder A/B     (GPIO12/13 IN):  A=%d B=%d", (raw_in >> 12) & 1,
                 (raw_in >> 13) & 1);
-    shell_print(sh, "  LED Data / POW_PIN   (GPIO20/21 OUT): DI=%d POW=%d (%s)", (raw_out >> 20) & 1,
-                (raw_out >> 21) & 1, ((raw_out >> 21) & 1) ? "MOSFET OFF" : "MOSFET ON");
+    shell_print(sh, "  LED Data / POW_PIN   (GPIO20/21 OUT): DI=%d POW=%d (%s)",
+                (raw_out >> 20) & 1, (raw_out >> 21) & 1,
+                ((raw_out >> 21) & 1) ? "MOSFET OFF" : "MOSFET ON");
 #else
     shell_print(sh, "GPIO0 raw bitmask: 0x%08x", raw_in);
 #endif
@@ -1068,8 +1069,7 @@ static int cmd_zy_diag_slider(const struct shell *sh, size_t argc, char **argv) 
         shell_print(sh, "AI32C Slider: enabled=%s zone=%u fsm=%u events=%u",
                     st.enabled ? "yes" : "no", st.current_zone, st.state, st.event_count);
         shell_print(sh, "  timings(ms): debounce=%u long_press=%u hold_delay=%u repeat=%u",
-                    st.debounce_ms, st.long_press_ms, st.hold_repeat_delay_ms,
-                    st.repeat_period_ms);
+                    st.debounce_ms, st.long_press_ms, st.hold_repeat_delay_ms, st.repeat_period_ms);
         return 0;
     }
     if (strcmp(argv[1], "on") == 0) {
@@ -1083,10 +1083,9 @@ static int cmd_zy_diag_slider(const struct shell *sh, size_t argc, char **argv) 
         ai32c_slider_inject_code(slider, code);
         shell_print(sh, "Injected slider key code %u", code);
     } else if (strcmp(argv[1], "timing") == 0 && argc >= 6) {
-        ai32c_slider_set_timings(slider, (uint16_t)strtoul(argv[2], NULL, 0),
-                                 (uint16_t)strtoul(argv[3], NULL, 0),
-                                 (uint16_t)strtoul(argv[4], NULL, 0),
-                                 (uint16_t)strtoul(argv[5], NULL, 0));
+        ai32c_slider_set_timings(
+            slider, (uint16_t)strtoul(argv[2], NULL, 0), (uint16_t)strtoul(argv[3], NULL, 0),
+            (uint16_t)strtoul(argv[4], NULL, 0), (uint16_t)strtoul(argv[5], NULL, 0));
         shell_print(sh, "Updated AI32C timings");
     } else {
         shell_print(sh, "Usage: zy17w diag slider <status|on|off|inject <code>|timing d l h r>");
@@ -1103,7 +1102,9 @@ static int cmd_zy_diag_slider(const struct shell *sh, size_t argc, char **argv) 
 
 static int cmd_zy_diag_rgb(const struct shell *sh, size_t argc, char **argv) {
     if (argc < 2) {
-        shell_print(sh, "Usage: zy17w diag rgb <off|black|white|warm|eco|breathe|reactive|swirl|red|green|blue|bri <5..100>|led <0..17>>");
+        shell_print(sh, "Usage: zy17w diag rgb "
+                        "<off|black|white|warm|eco|breathe|reactive|swirl|red|green|blue|bri "
+                        "<5..100>|led <0..17>>");
         return -EINVAL;
     }
     if (strcmp(argv[1], "off") == 0) {
@@ -1163,7 +1164,8 @@ static int cmd_zy_diag_sleep_iso(const struct shell *sh, size_t argc, char **arg
         shell_print(sh, "Usage: zy17w diag sleep_iso <0..5> [wake_sec]");
         shell_print(sh, "  0: Mode 6 production (ROW0..3 HIGH held + GPIO0-5 wake + POW HIGH)");
         shell_print(sh, "  1: No matrix hold / no GPIO wake (ONLY POW HIGH held)");
-        shell_print(sh, "  2: Ultra-isolated (ALL GPIOs Hi-Z + USB PHY off + all PD off + POW HIGH)");
+        shell_print(sh,
+                    "  2: Ultra-isolated (ALL GPIOs Hi-Z + USB PHY off + all PD off + POW HIGH)");
         shell_print(sh, "  3: Ultra-isolated + POW Hi-Z float (NO hold on GPIO21)");
         shell_print(sh, "  4: Ultra-isolated + POW LOW held (MOSFET ON, black WS2812B)");
         shell_print(sh, "  5: Ultra-isolated + ROW/EC11/DI LOW held + POW HIGH");
@@ -1188,16 +1190,17 @@ static int cmd_zy_studio_unlock(const struct shell *sh, size_t argc, char **argv
 #endif
 }
 
-SHELL_STATIC_SUBCMD_SET_CREATE(sub_zy_pwr,
+SHELL_STATIC_SUBCMD_SET_CREATE(
+    sub_zy_pwr,
     SHELL_CMD_ARG(mode, NULL, "Set power mode <0..8> [wake_timer_sec]", cmd_zy_pwr_mode, 1, 2),
-    SHELL_CMD_ARG(policy, NULL, "Set USB/Battery policy <auto|usb|battery>", cmd_zy_pwr_policy, 1, 1),
+    SHELL_CMD_ARG(policy, NULL, "Set USB/Battery policy <auto|usb|battery>", cmd_zy_pwr_policy, 1,
+                  1),
     SHELL_CMD_ARG(stats, NULL, "Show or reset RTC residency stats [reset]", cmd_zy_pwr_stats, 1, 1),
     SHELL_CMD_ARG(sweep, NULL, "Run auto sweep [sec]", cmd_zy_pwr_sweep, 1, 1),
-    SHELL_CMD(reboot, NULL, "Cold reboot MCU", cmd_zy_pwr_reboot),
-    SHELL_SUBCMD_SET_END);
+    SHELL_CMD(reboot, NULL, "Cold reboot MCU", cmd_zy_pwr_reboot), SHELL_SUBCMD_SET_END);
 
-SHELL_STATIC_SUBCMD_SET_CREATE(sub_zy_diag,
-    SHELL_CMD(gpio, NULL, "Dump raw GPIO states", cmd_zy_diag_gpio),
+SHELL_STATIC_SUBCMD_SET_CREATE(
+    sub_zy_diag, SHELL_CMD(gpio, NULL, "Dump raw GPIO states", cmd_zy_diag_gpio),
     SHELL_CMD(matrix, NULL, "Scan raw 5x4 matrix and slide switch", cmd_zy_diag_matrix),
     SHELL_CMD_ARG(dial, NULL, "Test Surface Dial HID <cw|ccw|click|press|release|deg n>",
                   cmd_zy_diag_dial, 1, 2),
@@ -1209,15 +1212,17 @@ SHELL_STATIC_SUBCMD_SET_CREATE(sub_zy_diag,
     SHELL_SUBCMD_SET_END);
 
 SHELL_STATIC_SUBCMD_SET_CREATE(sub_zy_studio,
-    SHELL_CMD(unlock, NULL, "Unlock ZMK Studio RPC session", cmd_zy_studio_unlock),
-    SHELL_SUBCMD_SET_END);
+                               SHELL_CMD(unlock, NULL, "Unlock ZMK Studio RPC session",
+                                         cmd_zy_studio_unlock),
+                               SHELL_SUBCMD_SET_END);
 
-SHELL_STATIC_SUBCMD_SET_CREATE(sub_zy17w,
-    SHELL_CMD(status, NULL, "Show system, USB/Battery policy, RTC stats, BLE & lighting", cmd_zy_status),
+SHELL_STATIC_SUBCMD_SET_CREATE(
+    sub_zy17w,
+    SHELL_CMD(status, NULL, "Show system, USB/Battery policy, RTC stats, BLE & lighting",
+              cmd_zy_status),
     SHELL_CMD(pwr, &sub_zy_pwr, "Power profiling modes, policy & RTC stats", NULL),
     SHELL_CMD(diag, &sub_zy_diag, "Hardware diagnostics (gpio/matrix/dial/slider/rgb)", NULL),
-    SHELL_CMD(studio, &sub_zy_studio, "ZMK Studio control", NULL),
-    SHELL_SUBCMD_SET_END);
+    SHELL_CMD(studio, &sub_zy_studio, "ZMK Studio control", NULL), SHELL_SUBCMD_SET_END);
 
 SHELL_CMD_REGISTER(zy17w, &sub_zy17w, "ZY-17W hardware diagnostics, lighting & power bench", NULL);
 

@@ -48,16 +48,16 @@
 LOG_MODULE_REGISTER(zy17w_rgb, CONFIG_ZMK_LOG_LEVEL);
 
 #if DT_HAS_CHOSEN(zmk_underglow)
-#define STRIP_NODE      DT_CHOSEN(zmk_underglow)
-#define STRIP_LEN       DT_PROP(STRIP_NODE, chain_length)
-#define SPI_ONE_FRAME   DT_PROP(STRIP_NODE, spi_one_frame)
-#define SPI_ZERO_FRAME  DT_PROP(STRIP_NODE, spi_zero_frame)
-#define SPI_RESET_US    DT_PROP_OR(STRIP_NODE, reset_delay, 500)
+#define STRIP_NODE DT_CHOSEN(zmk_underglow)
+#define STRIP_LEN DT_PROP(STRIP_NODE, chain_length)
+#define SPI_ONE_FRAME DT_PROP(STRIP_NODE, spi_one_frame)
+#define SPI_ZERO_FRAME DT_PROP(STRIP_NODE, spi_zero_frame)
+#define SPI_RESET_US DT_PROP_OR(STRIP_NODE, reset_delay, 500)
 #else
-#define STRIP_LEN       18
-#define SPI_ONE_FRAME   0xF0
-#define SPI_ZERO_FRAME  0xC0
-#define SPI_RESET_US    500
+#define STRIP_LEN 18
+#define SPI_ONE_FRAME 0xF0
+#define SPI_ZERO_FRAME 0xC0
+#define SPI_RESET_US 500
 #endif
 
 /*
@@ -70,22 +70,22 @@ LOG_MODULE_REGISTER(zy17w_rgb, CONFIG_ZMK_LOG_LEVEL);
  */
 #define SPI_PREFIX_ZEROS 16
 #define SPI_SUFFIX_ZEROS 16
-#define SPI_TX_BUF_SIZE  (SPI_PREFIX_ZEROS + (STRIP_LEN * 3 * 8) + SPI_SUFFIX_ZEROS)
+#define SPI_TX_BUF_SIZE (SPI_PREFIX_ZEROS + (STRIP_LEN * 3 * 8) + SPI_SUFFIX_ZEROS)
 
 #if DT_HAS_CHOSEN(zmk_underglow)
-static const struct spi_dt_spec strip_spi = SPI_DT_SPEC_GET(
-    STRIP_NODE, SPI_OP_MODE_MASTER | SPI_TRANSFER_MSB | SPI_WORD_SET(8), 0);
+static const struct spi_dt_spec strip_spi =
+    SPI_DT_SPEC_GET(STRIP_NODE, SPI_OP_MODE_MASTER | SPI_TRANSFER_MSB | SPI_WORD_SET(8), 0);
 #endif
 
 static K_MUTEX_DEFINE(strip_lock);
 static uint8_t __aligned(4) spi_tx_buf[SPI_TX_BUF_SIZE];
 static const struct led_rgb black_frame[STRIP_LEN];
 
-#define ANIM_PERIOD_MS     35
-#define REACTIVE_DECAY     16
-#define USB_MAX_BRI        100
-#define BATTERY_MAX_BRI    50
-#define DEFAULT_BRI        35
+#define ANIM_PERIOD_MS 35
+#define REACTIVE_DECAY 16
+#define USB_MAX_BRI 100
+#define BATTERY_MAX_BRI 50
+#define DEFAULT_BRI 35
 
 struct zy_rgb_persist {
     uint8_t mode;

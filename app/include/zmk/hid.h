@@ -99,13 +99,11 @@
 #endif
 
 #ifndef HID_PHYSICAL_MIN16
-#define HID_PHYSICAL_MIN16(a, b)                                                                   \
-    HID_ITEM(HID_ITEM_TAG_PHYSICAL_MIN, HID_ITEM_TYPE_GLOBAL, 2), a, b
+#define HID_PHYSICAL_MIN16(a, b) HID_ITEM(HID_ITEM_TAG_PHYSICAL_MIN, HID_ITEM_TYPE_GLOBAL, 2), a, b
 #endif
 
 #ifndef HID_PHYSICAL_MAX16
-#define HID_PHYSICAL_MAX16(a, b)                                                                   \
-    HID_ITEM(HID_ITEM_TAG_PHYSICAL_MAX, HID_ITEM_TYPE_GLOBAL, 2), a, b
+#define HID_PHYSICAL_MAX16(a, b) HID_ITEM(HID_ITEM_TAG_PHYSICAL_MAX, HID_ITEM_TYPE_GLOBAL, 2), a, b
 #endif
 
 #ifndef HID_UNIT_EXPONENT

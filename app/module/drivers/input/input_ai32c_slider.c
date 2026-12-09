@@ -157,8 +157,8 @@ static void process_zone_transition(struct ai32c_slider_data *data, uint8_t zone
         return;
     }
 
-    LOG_DBG("Slider zone %u -> %u (fsm=%d, start=%u, last=%u)", data->current_zone, zone,
-            data->fsm, data->start_zone, data->last_zone);
+    LOG_DBG("Slider zone %u -> %u (fsm=%d, start=%u, last=%u)", data->current_zone, zone, data->fsm,
+            data->start_zone, data->last_zone);
     data->current_zone = zone;
 
     if (zone == AI32C_ZONE_NONE) {
@@ -290,9 +290,8 @@ int ai32c_slider_get_status(const struct device *dev, struct ai32c_slider_status
     return 0;
 }
 
-int ai32c_slider_set_timings(const struct device *dev, uint16_t debounce_ms,
-                             uint16_t long_press_ms, uint16_t hold_repeat_delay_ms,
-                             uint16_t repeat_period_ms) {
+int ai32c_slider_set_timings(const struct device *dev, uint16_t debounce_ms, uint16_t long_press_ms,
+                             uint16_t hold_repeat_delay_ms, uint16_t repeat_period_ms) {
     if (!dev || !device_is_ready(dev)) {
         return -ENODEV;
     }
@@ -439,8 +438,7 @@ static int ai32c_slider_init(const struct device *dev) {
         .long_bot_code = DT_INST_PROP(n, long_bot_code),                                           \
     };                                                                                             \
     PM_DEVICE_DT_INST_DEFINE(n, ai32c_slider_pm_action);                                           \
-    DEVICE_DT_INST_DEFINE(n, ai32c_slider_init, PM_DEVICE_DT_INST_GET(n),                          \
-                          &ai32c_slider_data_##n, &ai32c_slider_cfg_##n, POST_KERNEL,              \
-                          CONFIG_INPUT_INIT_PRIORITY, NULL);
+    DEVICE_DT_INST_DEFINE(n, ai32c_slider_init, PM_DEVICE_DT_INST_GET(n), &ai32c_slider_data_##n,  \
+                          &ai32c_slider_cfg_##n, POST_KERNEL, CONFIG_INPUT_INIT_PRIORITY, NULL);
 
 DT_INST_FOREACH_STATUS_OKAY(AI32C_SLIDER_INIT)

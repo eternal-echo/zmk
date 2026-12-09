@@ -34,12 +34,12 @@ zmk/                                    ← ZMK 主仓库
 
 ### 必要工具
 
-| 工具 | 版本 | 用途 |
-|------|------|------|
-| west | >= 0.14.0 | Zephyr 构建系统 |
-| Zephyr SDK | 0.16.8 | RISC-V 工具链 (ESP32-C3) |
-| Python | >= 3.10 | 构建脚本 |
-| esptool.py | >= 4.8 | ESP32-C3 烧录工具 |
+| 工具       | 版本      | 用途                     |
+| ---------- | --------- | ------------------------ |
+| west       | >= 0.14.0 | Zephyr 构建系统          |
+| Zephyr SDK | 0.16.8    | RISC-V 工具链 (ESP32-C3) |
+| Python     | >= 3.10   | 构建脚本                 |
+| esptool.py | >= 4.8    | ESP32-C3 烧录工具        |
 
 ### SDK 安装
 
@@ -89,12 +89,12 @@ west build -b esp32c3_devkitm/esp32c3/zmk -s app -p -d build/zy17w -- -DSHIELD=z
 
 ### 构建输出位置
 
-| 文件 | 路径 | 说明 |
-|------|------|------|
-| zmk.bin | `build/zy17w/zephyr/zmk.bin` | 烧录用二进制 |
-| zmk.elf | `build/zy17w/zephyr/zmk.elf` | ELF (含调试信息) |
-| zephyr.dts | `build/zy17w/zephyr/zephyr.dts` | 合并后的完整 DTS |
-| .config | `build/zy17w/zephyr/.config` | 最终 Kconfig 配置 |
+| 文件       | 路径                            | 说明              |
+| ---------- | ------------------------------- | ----------------- |
+| zmk.bin    | `build/zy17w/zephyr/zmk.bin`    | 烧录用二进制      |
+| zmk.elf    | `build/zy17w/zephyr/zmk.elf`    | ELF (含调试信息)  |
+| zephyr.dts | `build/zy17w/zephyr/zephyr.dts` | 合并后的完整 DTS  |
+| .config    | `build/zy17w/zephyr/.config`    | 最终 Kconfig 配置 |
 
 ## 烧录
 
@@ -185,24 +185,24 @@ minicom -D /dev/ttyACM0 -b 115200
 
 ### ZMK 常用键码
 
-| 键码 | 说明 |
-|------|------|
-| `KP_NLCK` | NumLock |
-| `KP_N0` - `KP_N9` | 数字 0-9 |
-| `KP_DIVIDE` | / |
-| `KP_MULTIPLY` | * |
-| `KP_MINUS` | - |
-| `KP_PLUS` | + |
-| `KP_ENTER` | Enter |
-| `KP_DOT` | . |
-| `A` - `Z` | 字母键 |
-| `LSFT` | 左 Shift |
-| `LCTL` | 左 Ctrl |
-| `LALT` | 左 Alt |
-| `BSPC` | Backspace |
-| `SPACE` | 空格 |
-| `ESC` | Escape |
-| `TAB` | Tab |
+| 键码              | 说明      |
+| ----------------- | --------- |
+| `KP_NLCK`         | NumLock   |
+| `KP_N0` - `KP_N9` | 数字 0-9  |
+| `KP_DIVIDE`       | /         |
+| `KP_MULTIPLY`     | \*        |
+| `KP_MINUS`        | -         |
+| `KP_PLUS`         | +         |
+| `KP_ENTER`        | Enter     |
+| `KP_DOT`          | .         |
+| `A` - `Z`         | 字母键    |
+| `LSFT`            | 左 Shift  |
+| `LCTL`            | 左 Ctrl   |
+| `LALT`            | 左 Alt    |
+| `BSPC`            | Backspace |
+| `SPACE`           | 空格      |
+| `ESC`             | Escape    |
+| `TAB`             | Tab       |
 
 完整键码列表: `app/include/dt-bindings/zmk/keys.h`
 
@@ -241,6 +241,7 @@ minicom -D /dev/ttyACM0 -b 115200
 ```
 
 BT 行为说明:
+
 - `BT_CLR`: 清除所有 BLE 配对
 - `BT_NXT`: 切换到下一个 BLE profile
 - `BT_PRV`: 切换到上一个 BLE profile
@@ -319,28 +320,29 @@ kscan0: kscan {
 ```
 
 GPIO flags 说明:
+
 - 行 GPIO: `GPIO_ACTIVE_HIGH | GPIO_PULL_DOWN` — 输出模式, 拉低为默认, 扫描时拉高
 - 列 GPIO: `GPIO_ACTIVE_HIGH` — 输入模式, 高电平表示按下
 - `diode-direction = "row2col"` — 行驱动, 列读取 (与你原项目一致, 无二极管)
 
 ## 硬件引脚对照
 
-| ZMK DTS 信号 | GPIO | 原项目功能 | ZMK 功能 |
-|-------------|------|-----------|---------|
-| &gpio0 0 | GPIO0 | 矩阵列 0 | KSCAN col 0 |
-| &gpio0 1 | GPIO1 | 矩阵列 1 | KSCAN col 1 |
-| &gpio0 2 | GPIO2 | 矩阵列 2 | KSCAN col 2 |
-| &gpio0 3 | GPIO3 | 矩阵列 3 | KSCAN col 3 |
-| &gpio0 6 | GPIO6 | 矩阵行 0 | KSCAN row 0 |
-| &gpio0 7 | GPIO7 | 矩阵行 1 | KSCAN row 1 |
-| &gpio0 8 | GPIO8 | 矩阵行 2 | KSCAN row 2 |
-| &gpio0 9 | GPIO9 | 矩阵行 3 | KSCAN row 3 |
-| &gpio0 10 | GPIO10 | 矩阵行 4 | KSCAN row 4 |
-| &gpio0 11 | GPIO11 | 深度睡眠开关 | (暂未使用) |
-| &gpio0 12 | GPIO12 | EC11 编码器 A | (暂未使用) |
-| &gpio0 13 | GPIO13 | EC11 编码器 B | (暂未使用) |
-| &gpio0 20 | GPIO20 | WS2812B 数据 | (暂未使用, 后续添加) |
-| &gpio0 21 | GPIO21 | LED 电源控制 | (暂未使用, 后续添加) |
+| ZMK DTS 信号 | GPIO   | 原项目功能    | ZMK 功能             |
+| ------------ | ------ | ------------- | -------------------- |
+| &gpio0 0     | GPIO0  | 矩阵列 0      | KSCAN col 0          |
+| &gpio0 1     | GPIO1  | 矩阵列 1      | KSCAN col 1          |
+| &gpio0 2     | GPIO2  | 矩阵列 2      | KSCAN col 2          |
+| &gpio0 3     | GPIO3  | 矩阵列 3      | KSCAN col 3          |
+| &gpio0 6     | GPIO6  | 矩阵行 0      | KSCAN row 0          |
+| &gpio0 7     | GPIO7  | 矩阵行 1      | KSCAN row 1          |
+| &gpio0 8     | GPIO8  | 矩阵行 2      | KSCAN row 2          |
+| &gpio0 9     | GPIO9  | 矩阵行 3      | KSCAN row 3          |
+| &gpio0 10    | GPIO10 | 矩阵行 4      | KSCAN row 4          |
+| &gpio0 11    | GPIO11 | 深度睡眠开关  | (暂未使用)           |
+| &gpio0 12    | GPIO12 | EC11 编码器 A | (暂未使用)           |
+| &gpio0 13    | GPIO13 | EC11 编码器 B | (暂未使用)           |
+| &gpio0 20    | GPIO20 | WS2812B 数据  | (暂未使用, 后续添加) |
+| &gpio0 21    | GPIO21 | LED 电源控制  | (暂未使用, 后续添加) |
 
 ## BLE 配对使用
 
@@ -353,10 +355,12 @@ GPIO flags 说明:
 ### ZMK BLE Profile 管理
 
 ZMK 支持最多 3 个 BLE profile, 可同时连接多个设备:
+
 - Profile 0: 默认连接设备
 - Profile 1/2: 额外连接设备
 
 在 keymap 中使用 BT 行为切换:
+
 - `&bt BT_SEL 0`: 选择 profile 0
 - `&bt BT_SEL 1`: 选择 profile 1
 - `&bt BT_CLR`: 清除所有配对
@@ -364,6 +368,7 @@ ZMK 支持最多 3 个 BLE profile, 可同时连接多个设备:
 ### 清除配对 (重置)
 
 如果 BLE 连接出问题, 可以在 keymap 中绑定 `&bt BT_CLR`, 或:
+
 1. 烧录新固件
 2. 在电脑端删除 "ZY-17W" 设备
 3. 重新配对
@@ -400,24 +405,24 @@ CONFIG_ZMK_HID_LOG_LEVEL_INF=y       # HID 信息级日志
 
 ## 固件内存占用
 
-| 区域 | 使用量 | 总量 | 占比 |
-|------|--------|------|------|
-| FLASH | 430 KB | 4 MB | 10.27% |
-| iRAM0 | 69 KB | 306 KB | 22.49% |
+| 区域  | 使用量 | 总量   | 占比   |
+| ----- | ------ | ------ | ------ |
+| FLASH | 430 KB | 4 MB   | 10.27% |
+| iRAM0 | 69 KB  | 306 KB | 22.49% |
 | dRAM0 | 146 KB | 306 KB | 47.72% |
-| iROM0 | 227 KB | 4 MB | 5.41% |
+| iROM0 | 227 KB | 4 MB   | 5.41%  |
 
 内存占用合理, 还有空间添加后续功能 (RGB, 编码器等)。
 
 ## 后续功能规划 (暂未实现)
 
-| 功能 | ZMK 机制 | 需要修改的文件 |
-|------|----------|--------------|
+| 功能                     | ZMK 机制                      | 需要修改的文件             |
+| ------------------------ | ----------------------------- | -------------------------- |
 | WS2812B RGB (17 per-key) | `zmk,underglow` 或 custom LED | zy17w.overlay + zy17w.conf |
-| EC11 编码器 | `zmk,encoders` | zy17w.overlay |
-| 深度睡眠开关 | ZMK PM | zy17w.conf + board DTS |
-| ZMK Studio (BLE GATT) | `CONFIG_ZMK_STUDIO=y` | zy17w.conf |
-| USB HID | `CONFIG_ZMK_USB=y` | board DTS (需要 UDC 支持) |
+| EC11 编码器              | `zmk,encoders`                | zy17w.overlay              |
+| 深度睡眠开关             | ZMK PM                        | zy17w.conf + board DTS     |
+| ZMK Studio (BLE GATT)    | `CONFIG_ZMK_STUDIO=y`         | zy17w.conf                 |
+| USB HID                  | `CONFIG_ZMK_USB=y`            | board DTS (需要 UDC 支持)  |
 
 ### 添加编码器示例
 
@@ -481,13 +486,13 @@ CONFIG_ZMK_HID_LOG_LEVEL_INF=y       # HID 信息级日志
 
 ## 与原项目的对比
 
-| 方面 | 原项目 (Zephyr standalone) | ZMK |
-|------|---------------------------|-----|
-| 矩阵扫描 | 自定义 key_input.c | `zmk,kscan-gpio-matrix` |
-| 去抖 | 3次采样 | ZMK 内置去抖 |
-| 键位定义 | C代码硬编码 | .keymap DTS 文件 |
-| BLE HID | 自定义 hid_keyboard.c | ZMK 内置 BLE HID |
-| 调试 | Zephyr shell 命令 | ZMK Studio (Protobuf RPC) |
-| 行为系统 | 无 | combos, hold-tap, macros 等 |
-| 构建 | `west build -b esp32c3_devkitm` | `west build -b esp32c3_devkitm/esp32c3/zmk -- -DSHIELD=zy17w` |
-| SDK | 1.0.1 (Zephyr 4.4) | 0.16.8 (ZMK Zephyr 4.1) |
+| 方面     | 原项目 (Zephyr standalone)      | ZMK                                                           |
+| -------- | ------------------------------- | ------------------------------------------------------------- |
+| 矩阵扫描 | 自定义 key_input.c              | `zmk,kscan-gpio-matrix`                                       |
+| 去抖     | 3次采样                         | ZMK 内置去抖                                                  |
+| 键位定义 | C代码硬编码                     | .keymap DTS 文件                                              |
+| BLE HID  | 自定义 hid_keyboard.c           | ZMK 内置 BLE HID                                              |
+| 调试     | Zephyr shell 命令               | ZMK Studio (Protobuf RPC)                                     |
+| 行为系统 | 无                              | combos, hold-tap, macros 等                                   |
+| 构建     | `west build -b esp32c3_devkitm` | `west build -b esp32c3_devkitm/esp32c3/zmk -- -DSHIELD=zy17w` |
+| SDK      | 1.0.1 (Zephyr 4.4)              | 0.16.8 (ZMK Zephyr 4.1)                                       |

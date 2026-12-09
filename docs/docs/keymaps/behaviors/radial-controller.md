@@ -28,13 +28,13 @@ Include the radial controller header in your keymap:
 
 #### Preset Rotation Macros
 
-| Macro | Rotation Step |
-| --- | --- |
-| `DIAL_PRESS` / `DIAL_BTN` | Press and hold Radial Controller button 1 |
-| `DIAL_CW_FINE` / `DIAL_CCW_FINE` | `+5.0°` / `-5.0°` (`±50` tenths of a degree) |
-| `DIAL_CW` / `DIAL_CCW` | `+15.0°` / `-15.0°` (`±150` tenths of a degree) |
-| `DIAL_CW_COARSE` / `DIAL_CCW_COARSE` | `+30.0°` / `-30.0°` (`±300` tenths of a degree) |
-| `DIAL_ROTATE(deci_deg)` | Custom signed rotation in `0.1°` units (`-3600` .. `+3600`) |
+| Macro                                | Rotation Step                                               |
+| ------------------------------------ | ----------------------------------------------------------- |
+| `DIAL_PRESS` / `DIAL_BTN`            | Press and hold Radial Controller button 1                   |
+| `DIAL_CW_FINE` / `DIAL_CCW_FINE`     | `+5.0°` / `-5.0°` (`±50` tenths of a degree)                |
+| `DIAL_CW` / `DIAL_CCW`               | `+15.0°` / `-15.0°` (`±150` tenths of a degree)             |
+| `DIAL_CW_COARSE` / `DIAL_CCW_COARSE` | `+30.0°` / `-30.0°` (`±300` tenths of a degree)             |
+| `DIAL_ROTATE(deci_deg)`              | Custom signed rotation in `0.1°` units (`-3600` .. `+3600`) |
 
 #### Built-in Sensor Rotate Helpers
 
