@@ -6,4 +6,10 @@ config ZMK_INPUT_MOCK
     default y
     depends on DT_HAS_ZMK_INPUT_MOCK_ENABLED
 
+config INPUT_AI32C_SLIDER
+    bool "AI32C 3-Zone Capacitive Touch Slider Input Driver"
+    default y
+    depends on DT_HAS_AI32C_TOUCH_SLIDER_ENABLED
+    depends on GPIO
+
 endif

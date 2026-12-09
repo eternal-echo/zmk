@@ -1,2 +1,3 @@
 zmk	ZMK Project
 moergo	MoErgo
+ai32c	AI32C Touch Controller

@@ -1,0 +1,101 @@
+# Copyright (c) 2026 The ZMK Contributors
+# SPDX-License-Identifier: Apache-2.0
+
+description: |
+  AI32C 2-pin encoded 3-zone capacitive touch slider input driver.
+
+  Decodes active-low 2-bit touch zone outputs from an AI32C controller
+  (00=top, 01=middle, 10=bottom, 11=idle) into configurable Zephyr input
+  gesture events (tap, swipe up/down, swipe-and-hold repeat, and long press).
+
+compatible: "ai32c,touch-slider"
+
+include: base.yaml
+
+properties:
+  to1-gpios:
+    type: phandle-array
+    required: true
+    description: First AI32C encoded output pin (typically active-low with pull-up).
+
+  to2-gpios:
+    type: phandle-array
+    required: true
+    description: Second AI32C encoded output pin (typically active-low with pull-up).
+
+  debounce-ms:
+    type: int
+    default: 15
+    description: GPIO edge debounce settle time in milliseconds.
+
+  long-press-ms:
+    type: int
+    default: 700
+    description: Duration in milliseconds to trigger a stationary long-press gesture.
+
+  hold-repeat-delay-ms:
+    type: int
+    default: 450
+    description: Hold duration after completing a swipe before continuous repeat begins.
+
+  repeat-period-ms:
+    type: int
+    default: 80
+    description: Repeat interval in milliseconds during swipe-and-hold.
+
+  tap-ms:
+    type: int
+    default: 20
+    description: Virtual key press duration in milliseconds for emitted gesture taps.
+
+  double-tap-ms:
+    type: int
+    default: 400
+    description: Maximum interval in milliseconds between two taps to trigger double-tap.
+
+  top-long-press-toggles-lock:
+    type: boolean
+    description: |
+      When enabled, holding the top zone for long-press-ms toggles the slider
+      enabled/locked state (matching original ZY-17W firmware behavior) instead
+      of emitting long-top-code.
+
+  tap-code:
+    type: int
+    default: 207
+    description: Zephyr INPUT_KEY_* code emitted on tap (default INPUT_KEY_PLAY=207).
+
+  swipe-up-code:
+    type: int
+    default: 103
+    description: Zephyr INPUT_KEY_* code emitted on quick swipe up (default INPUT_KEY_UP=103).
+
+  swipe-down-code:
+    type: int
+    default: 108
+    description: Zephyr INPUT_KEY_* code emitted on quick swipe down (default INPUT_KEY_DOWN=108).
+
+  hold-up-code:
+    type: int
+    default: 115
+    description: Zephyr INPUT_KEY_* code repeated on swipe-up-and-hold (default INPUT_KEY_VOLUMEUP=115).
+
+  hold-down-code:
+    type: int
+    default: 114
+    description: Zephyr INPUT_KEY_* code repeated on swipe-down-and-hold (default INPUT_KEY_VOLUMEDOWN=114).
+
+  long-top-code:
+    type: int
+    default: 183
+    description: Zephyr INPUT_KEY_* code emitted on top long press (default INPUT_KEY_F13=183).
+
+  long-mid-code:
+    type: int
+    default: 113
+    description: Zephyr INPUT_KEY_* code emitted on middle long press (default INPUT_KEY_MUTE=113).
+
+  long-bot-code:
+    type: int
+    default: 113
+    description: Zephyr INPUT_KEY_* code emitted on bottom long press (default INPUT_KEY_MUTE=113).
