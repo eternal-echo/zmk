@@ -26,6 +26,7 @@ concurrency:
 
 env:
   ZEPHYR_SDK_VERSION: "0.16.8"
+  ZEPHYR_TOOLCHAIN_VARIANT: "zephyr"
 
 jobs:
   build-zy17w:
@@ -33,29 +34,29 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Install host build tools
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            cmake ninja-build gperf ccache dfu-util device-tree-compiler \
+            ninja-build gperf ccache dfu-util device-tree-compiler \
             protobuf-compiler wget xz-utils zip
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v6
         with:
           python-version: "3.11"
 
       - name: Install west and Zephyr Python dependencies
         run: |
           python3 -m pip install --upgrade pip
-          pip install west pyelftools protobuf grpcio-tools esptool PyYAML jsonschema ruamel.yaml intelhex cryptography cbor2
+          pip install "cmake<4" west pyelftools protobuf grpcio-tools esptool PyYAML jsonschema ruamel.yaml intelhex cryptography cbor2
           pip install -r app/scripts/requirements.txt
 
       - name: Cache Zephyr SDK (RISC-V minimal)
         id: cache-sdk
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: ~/zephyr-sdk-${{ env.ZEPHYR_SDK_VERSION }}
           key: zephyr-sdk-${{ env.ZEPHYR_SDK_VERSION }}-riscv64-linux-x86_64
@@ -71,7 +72,7 @@ jobs:
           ./setup.sh -t riscv64-zephyr-elf -h -c
 
       - name: Cache west modules
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: |
             modules/
@@ -100,6 +101,8 @@ jobs:
         env:
           ZEPHYR_SDK_INSTALL_DIR: /home/runner/zephyr-sdk-${{ env.ZEPHYR_SDK_VERSION }}
         run: |
+          which cmake
+          cmake --version
           west build -p auto -b esp32c3_devkitm/esp32c3/zmk -s app -d build/zy17w -- -DSHIELD=zy17w
 
       - name: Package single-file flashable release bundle
@@ -112,14 +115,26 @@ jobs:
           from pathlib import Path
           Path("dist/FLASH_GUIDE.md").write_text(
               "# ZY-17W ZMK 零环境一键烧录指南 / Quick Flash Guide\n\n"
+              "无需安装 Arduino IDE、Python、ESP-IDF 或 Zephyr SDK，单文件 `zy17w-zmk-esp32c3-0x0.bin` 即可在浏览器 10 秒刷入。\n\n"
+              "## 中文快速上手（浏览器 10 秒烧录）\n\n"
+              "1. 用带数据功能的 USB-C 线连接 ZY-17W 到电脑。\n"
+              "2. 使用 Chrome / Edge 打开官方网页烧录器：https://espressif.github.io/esptool-js/\n"
+              "3. 点击 **Connect**，选择串口 `USB JTAG/serial debug unit`（波特率 `921600`）。\n"
+              "   - 若未识别串口：按住主板 `BOOT` 键不放，短按一次 `RST` 键，再松开 `BOOT`。\n"
+              "4. **Flash Address** 填 `0x0`，选择 `zy17w-zmk-esp32c3-0x0.bin`，点击 **Program**。\n"
+              "5. 烧录完成后重新插拔 USB 或按 `RST`，蓝牙搜索并配对 **`ZY-17W`**。\n"
+              "6. 浏览器打开 https://zmk.studio ，在键盘上同时按下 `0 + .` 解锁，即可无线图形化改键（无需重新编译）。\n\n"
+              "## 功能亮点与文档\n\n"
+              "- 完整 4 层键位（标准小键盘 / 音频+Surface Dial / 视频剪辑+滑条 / 系统与蓝牙槽位管理）\n"
+              "- AI32C 电容触摸滑条驱动 + Windows 原生 Surface Dial (`&rad_ctrl`) + 18 颗 WS2812 6 模式灯效与物理断电\n"
+              "- 完整中文说明、UT70 实测功耗与电烙铁低功耗改造指南：见压缩包内 `README.zh-CN.md` 或仓库 `app/boards/shields/zy17w/README.zh-CN.md`\n\n"
+              "## Quick Flash (English)\n\n"
               "1. Connect ZY-17W via a data-capable USB-C cable.\n"
               "2. Open Chrome/Edge: https://espressif.github.io/esptool-js/\n"
-              "3. Click **Connect** and select `USB JTAG/serial debug unit` (baud `921600`).\n"
-              "   - If not listed, hold `BOOT`, tap `RST`, then release `BOOT`.\n"
-              "4. Set Flash Address to `0x0`, select `zy17w-zmk-esp32c3-0x0.bin`, and click **Program**.\n"
-              "5. Replug USB or press `RST`, then pair Bluetooth device **`ZY-17W`**.\n"
-              "6. Press `0 + .` simultaneously to unlock **ZMK Studio** (https://zmk.studio).\n\n"
-              "Command-line alternative:\n"
+              "3. Click **Connect** and select `USB JTAG/serial debug unit` (baud `921600`; if missing, hold `BOOT`, tap `RST`, release `BOOT`).\n"
+              "4. Set Flash Address to `0x0`, choose `zy17w-zmk-esp32c3-0x0.bin`, and click **Program**.\n"
+              "5. Replug USB or tap `RST`, pair Bluetooth device **`ZY-17W`**, and press `0 + .` to unlock **ZMK Studio** (https://zmk.studio).\n\n"
+              "### CLI Alternative (`esptool`)\n\n"
               "```bash\n"
               "esptool.py --chip esp32c3 --port <PORT> --baud 921600 write_flash 0x0 zy17w-zmk-esp32c3-0x0.bin\n"
               "```\n",
@@ -131,7 +146,7 @@ jobs:
           ls -lh dist/
 
       - name: Upload workflow build artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: zy17w-zmk-esp32c3-firmware
           path: |
@@ -143,6 +158,8 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/zy17w-v')
         uses: softprops/action-gh-release@v2
         with:
+          name: "ZY-17W ZMK Firmware (${{ github.ref_name }})"
+          body_path: dist/FLASH_GUIDE.md
           generate_release_notes: true
           files: |
             dist/zy17w-zmk-esp32c3-0x0.bin
