@@ -1,0 +1,13 @@
+# Copyright (c) 2026 The ZMK Contributors
+# SPDX-License-Identifier: MIT
+
+description: |
+  ZY-17W cordless power profiling mode switcher behavior.
+
+  Allows switching between standardized power measurement states directly from
+  the keyboard (with USB unplugged and a multimeter/PPK2 connected in series
+  with the battery).
+
+compatible: "zmk,behavior-zy17w-power"
+
+include: one_param.yaml

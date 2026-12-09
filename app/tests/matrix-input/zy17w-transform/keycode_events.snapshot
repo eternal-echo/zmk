@@ -1,0 +1,8 @@
+pressed: usage_page 0x07 keycode 0x5F implicit_mods 0x00 explicit_mods 0x00
+released: usage_page 0x07 keycode 0x5F implicit_mods 0x00 explicit_mods 0x00
+pressed: usage_page 0x07 keycode 0x63 implicit_mods 0x00 explicit_mods 0x00
+released: usage_page 0x07 keycode 0x63 implicit_mods 0x00 explicit_mods 0x00
+button_press: Radial button pressed (count=1, raw=0x0001)
+rotation_set: Radial rotation set to 0 (0.1 deg, raw=0x0001)
+button_release: Radial button released (count=0, raw=0x0000)
+rotation_set: Radial rotation set to 0 (0.1 deg, raw=0x0000)

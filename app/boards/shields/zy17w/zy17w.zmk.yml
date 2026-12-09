@@ -2,10 +2,13 @@ file_format: "1"
 id: zy17w
 name: ZY-17W Numpad
 type: shield
-url: https://github.com/eternal-echo/zmk-zy17w
+url: https://oshwhub.com/small_da/ESP32C3-dan-mu-lan-ya-jian-pan
 requires:
   - esp32c3_devkitm
 features:
   - keys
+  - encoder
+  - underglow
+  - studio
 siblings:
   - zy17w

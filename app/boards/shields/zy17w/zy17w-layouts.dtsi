@@ -1,0 +1,51 @@
+/*
+ * Copyright (c) 2026 The ZMK Contributors
+ * SPDX-License-Identifier: MIT
+ */
+
+#include <physical_layouts.dtsi>
+
+/ {
+    chosen {
+        zmk,physical-layout = &zy17w_physical_layout;
+    };
+
+    zy17w_physical_layout: zy17w_physical_layout {
+        compatible = "zmk,physical-layout";
+        display-name = "ZY-17W Standard";
+        input = <&kbd_matrix>;
+        transform = <&default_transform>;
+
+        /*
+         * 18 physical switches matching the ZY-17W PCB geometry:
+         *   Left 4 columns: standard 17-key numpad (2u +, 2u Enter, 2u 0)
+         *   Right sidebar:  EC11 rotary encoder push switch at (x=425, y=75)
+         * Units: 100 = 1u (19.05 mm), used by ZMK Studio to render the board.
+         */
+        keys  //                     w   h    x    y   rot  rx  ry
+            /* Row 0: NumLock  /  *  - */
+            = <&key_physical_attrs 100 100    0    0     0   0   0>
+            , <&key_physical_attrs 100 100  100    0     0   0   0>
+            , <&key_physical_attrs 100 100  200    0     0   0   0>
+            , <&key_physical_attrs 100 100  300    0     0   0   0>
+            /* Row 1: 7  8  9  +(2u tall) */
+            , <&key_physical_attrs 100 100    0  100     0   0   0>
+            , <&key_physical_attrs 100 100  100  100     0   0   0>
+            , <&key_physical_attrs 100 100  200  100     0   0   0>
+            , <&key_physical_attrs 100 200  300  100     0   0   0>
+            /* Row 2: 4  5  6  [EC11 Knob Push Switch] */
+            , <&key_physical_attrs 100 100    0  200     0   0   0>
+            , <&key_physical_attrs 100 100  100  200     0   0   0>
+            , <&key_physical_attrs 100 100  200  200     0   0   0>
+            , <&key_physical_attrs 100 100  425   75     0   0   0>
+            /* Row 3: 1  2  3  Enter(2u tall) */
+            , <&key_physical_attrs 100 100    0  300     0   0   0>
+            , <&key_physical_attrs 100 100  100  300     0   0   0>
+            , <&key_physical_attrs 100 100  200  300     0   0   0>
+            , <&key_physical_attrs 100 200  300  300     0   0   0>
+            /* Row 4: 0(2u wide)  . */
+            , <&key_physical_attrs 200 100    0  400     0   0   0>
+            , <&key_physical_attrs 100 100  200  400     0   0   0>
+            ;
+    };
+};

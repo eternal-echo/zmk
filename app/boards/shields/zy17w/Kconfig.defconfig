@@ -1,6 +1,56 @@
+# Copyright (c) 2026 The ZMK Contributors
+# SPDX-License-Identifier: MIT
+
 if SHIELD_ZY17W
 
 config ZMK_KEYBOARD_NAME
-	default "ZY-17W"
+    default "ZY-17W"
+
+# Modern Zephyr Input Subsystem keyboard matrix (gpio-kbd-matrix)
+config INPUT
+    default y
+
+config INPUT_GPIO_KBD_MATRIX
+    default y
+
+# EC11 rotary encoder + Surface Dial (HID Radial Controller)
+config EC11
+    default y
+
+config ZMK_HID_RADIAL_CONTROLLER
+    default y
+
+# ZMK Input Listener / Input Processor framework (for AI32C touch slider)
+config ZMK_POINTING
+    default y
+
+config INPUT_AI32C_SLIDER
+    default y
+
+# WS2812B per-key RGB + indicator LED (18 LEDs via SPI2 MOSI GPIO20 + POW_PIN GPIO21)
+config SPI
+    default y
+
+config LED_STRIP
+    default y
+
+config ZMK_RGB_UNDERGLOW
+    default y
+
+config ZMK_EXT_POWER
+    default y
+
+config ZMK_RGB_UNDERGLOW_EXT_POWER
+    default y
+
+config ZMK_RGB_UNDERGLOW_AUTO_OFF_IDLE
+    default y
+
+config ZMK_RGB_UNDERGLOW_ON_START
+    default n
+
+# ZMK Studio live keymap configuration over BLE GATT RPC
+config ZMK_STUDIO
+    default y
 
 endif

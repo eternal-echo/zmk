@@ -3,32 +3,179 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <dt-bindings/pinctrl/esp32c3-pinctrl.h>
 #include <dt-bindings/zmk/matrix_transform.h>
+#include <zephyr/dt-bindings/input/input-event-codes.h>
+#include <zephyr/dt-bindings/led/led.h>
+
+#include "zy17w-layouts.dtsi"
+
+/*
+ * ZY-17W hardware has 1N4148 diodes pointing from physical ROW0..4 (GPIO6..10)
+ * to physical COL0..3 (GPIO0..3) (row2col active-high).
+ *
+ * Zephyr's gpio-kbd-matrix always drives `col-gpios` and senses `row-gpios`,
+ * so we wire:
+ *   kbd-matrix col-gpios (5 driven outputs) = physical ROW0..4 (GPIO6..10)
+ *   kbd-matrix row-gpios (4 sensed inputs)  = physical COL0..3 (GPIO0..3)
+ * and un-transpose coordinates in matrix-transform with ZY_RC(hw_row, hw_col).
+ */
+#define ZY_RC(hw_row, hw_col) RC(hw_col, hw_row)
+
+/* Disable stock esp32c3_devkitm gpio_keys (uses GPIO9 = ZY-17W ROW3) */
+&{/gpio_keys} {
+    status = "disabled";
+};
 
 / {
-	chosen {
-		zmk,kscan = &kscan0;
-	};
+    chosen {
+        zmk,underglow = &led_strip;
+    };
 
-	kscan0: kscan {
-		compatible = "zmk,kscan-gpio-matrix";
-		wakeup-source;
+    kbd_matrix: kbd-matrix {
+        compatible = "gpio-kbd-matrix";
+        col-drive-inactive;
+        no-ghostkey-check;
+        idle-mode = "interrupt";
+        settle-time-us = <30>;
+        debounce-down-ms = <5>;
+        debounce-up-ms = <8>;
+        poll-period-ms = <2>;
+        stable-poll-period-ms = <15>;
+        poll-timeout-ms = <100>;
 
-		diode-direction = "row2col";
+        /*
+         * Mask out unused/non-key intersections in hw_row 4:
+         *   hw(4,0) = KP_0 (bit 0), hw(4,2) = KP_DOT (bit 2)
+         *   hw(4,1) = physical slide switch (masked), hw(4,3) = unused
+         */
+        actual-key-mask = <0x0F 0x0F 0x0F 0x0F 0x05>;
 
-		row-gpios
-			= <&gpio0 6 (GPIO_ACTIVE_HIGH | GPIO_PULL_DOWN)>
-			, <&gpio0 7 (GPIO_ACTIVE_HIGH | GPIO_PULL_DOWN)>
-			, <&gpio0 8 (GPIO_ACTIVE_HIGH | GPIO_PULL_DOWN)>
-			, <&gpio0 9 (GPIO_ACTIVE_HIGH | GPIO_PULL_DOWN)>
-			, <&gpio0 10 (GPIO_ACTIVE_HIGH | GPIO_PULL_DOWN)>
-			;
+        /* Sensed inputs (physical COL0..3, RTC-wakeup-capable GPIO0..3) */
+        row-gpios
+            = <&gpio0 0 (GPIO_ACTIVE_HIGH | GPIO_PULL_DOWN)>
+            , <&gpio0 1 (GPIO_ACTIVE_HIGH | GPIO_PULL_DOWN)>
+            , <&gpio0 2 (GPIO_ACTIVE_HIGH | GPIO_PULL_DOWN)>
+            , <&gpio0 3 (GPIO_ACTIVE_HIGH | GPIO_PULL_DOWN)>
+            ;
 
-		col-gpios
-			= <&gpio0 0 GPIO_ACTIVE_HIGH>
-			, <&gpio0 1 GPIO_ACTIVE_HIGH>
-			, <&gpio0 2 GPIO_ACTIVE_HIGH>
-			, <&gpio0 3 GPIO_ACTIVE_HIGH>
-			;
-	};
+        /* Driven outputs (physical ROW0..4, GPIO6..10) */
+        col-gpios
+            = <&gpio0 6 GPIO_ACTIVE_HIGH>
+            , <&gpio0 7 GPIO_ACTIVE_HIGH>
+            , <&gpio0 8 GPIO_ACTIVE_HIGH>
+            , <&gpio0 9 GPIO_ACTIVE_HIGH>
+            , <&gpio0 10 GPIO_ACTIVE_HIGH>
+            ;
+    };
+
+    default_transform: keymap_transform_0 {
+        compatible = "zmk,matrix-transform";
+        rows = <4>;
+        columns = <5>;
+        map = <
+            ZY_RC(0,0) ZY_RC(0,1) ZY_RC(0,2) ZY_RC(0,3)
+            ZY_RC(1,0) ZY_RC(1,1) ZY_RC(1,2) ZY_RC(1,3)
+            ZY_RC(2,0) ZY_RC(2,1) ZY_RC(2,2) ZY_RC(2,3)
+            ZY_RC(3,0) ZY_RC(3,1) ZY_RC(3,2) ZY_RC(3,3)
+            ZY_RC(4,0)            ZY_RC(4,2)
+        >;
+    };
+
+    /* EC11 Rotary Encoder (swapped A=GPIO13 / B=GPIO12 so CW = +1 in ZMK ec11.c) */
+    ec11_encoder: encoder_ec11 {
+        compatible = "alps,ec11";
+        a-gpios = <&gpio0 13 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;
+        b-gpios = <&gpio0 12 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;
+        steps = <40>;
+        status = "okay";
+    };
+
+    sensors: sensors {
+        compatible = "zmk,keymap-sensors";
+        sensors = <&ec11_encoder>;
+        triggers-per-rotation = <20>;
+    };
+
+    /* AI32C 3-Zone Capacitive Touch Slider (right-bottom sidebar: TO1=GPIO5, TO2=GPIO4) */
+    ai32c_slider: ai32c-slider {
+        compatible = "ai32c,touch-slider";
+        to1-gpios = <&gpio0 5 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;
+        to2-gpios = <&gpio0 4 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;
+        debounce-ms = <35>;
+        long-press-ms = <1000>;
+        double-tap-ms = <400>;
+        tap-ms = <20>;
+        top-long-press-toggles-lock;
+        tap-code = <INPUT_KEY_PLAY>;
+        swipe-up-code = <INPUT_KEY_VOLUMEUP>;
+        swipe-down-code = <INPUT_KEY_VOLUMEDOWN>;
+        status = "okay";
+    };
+
+    /* WS2812B Power Rail MOSFET Gate (GPIO21, Active Low: LOW=ON, HIGH=OFF) */
+    zy17w_ext_power: ext-power {
+        compatible = "zmk,ext-power-generic";
+        control-gpios = <&gpio0 21 GPIO_ACTIVE_LOW>;
+        init-delay-ms = <10>;
+    };
+
+    behaviors {
+        zy_pwr: zy17w_power {
+            compatible = "zmk,behavior-zy17w-power";
+            #binding-cells = <1>;
+            display-name = "ZY-17W Power Mode";
+        };
+
+        zy_rgb: zy17w_rgb {
+            compatible = "zmk,behavior-zy17w-rgb";
+            #binding-cells = <1>;
+            display-name = "ZY-17W Lighting";
+        };
+    };
+};
+
+/* Disable stock esp32c3_devkitm peripherals that conflict with ZY-17W pins */
+&i2c0 {
+    status = "disabled";
+};
+
+&uart0 {
+    status = "disabled";
+};
+
+/* Remap SPI2 MOSI exclusively to GPIO20 (WS2812B DI) via ESP32-C3 GPIO Matrix */
+&pinctrl {
+    spim2_ws2812: spim2_ws2812 {
+        group1 {
+            pinmux = <SPIM2_MOSI_GPIO20>;
+            output-low;
+        };
+    };
+};
+
+&spi2 {
+    status = "okay";
+    pinctrl-0 = <&spim2_ws2812>;
+    pinctrl-names = "default";
+    dma-enabled;
+    line-idle-low;
+
+    led_strip: ws2812@0 {
+        compatible = "worldsemi,ws2812-spi";
+        reg = <0>;
+        /*
+         * Official Zephyr ESP32-C3 WS2812B SPI timing:
+         *   6.4 MHz + spi-cpha (prevents SPI mode-0 leading-edge bit shift)
+         *   0xC0 -> 11000000 (312.5 ns HIGH + 937.5 ns LOW = WS2812B '0')
+         *   0xF0 -> 11110000 (625 ns HIGH + 625 ns LOW = WS2812B '1')
+         */
+        spi-max-frequency = <6400000>;
+        spi-cpha;
+        spi-zero-frame = <0xC0>;
+        spi-one-frame = <0xF0>;
+        chain-length = <18>;
+        reset-delay = <500>;
+        color-mapping = <LED_COLOR_ID_GREEN LED_COLOR_ID_RED LED_COLOR_ID_BLUE>;
+    };
 };

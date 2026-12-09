@@ -1,18 +1,145 @@
+/*
+ * Copyright (c) 2026 The ZMK Contributors
+ * SPDX-License-Identifier: MIT
+ */
+
+#define ZMK_BEHAVIORS_KEEP_ALL
+
 #include <behaviors.dtsi>
+#include <dt-bindings/zmk/bt.h>
 #include <dt-bindings/zmk/keys.h>
+#include <dt-bindings/zmk/radial.h>
+#include <dt-bindings/zmk/zy17w_power.h>
+#include <dt-bindings/zmk/zy17w_rgb.h>
+#include <zephyr/dt-bindings/input/input-event-codes.h>
+
+#define LAYER_BASE 0
+#define LAYER_FN 1
+#define LAYER_DIAL 2
+#define LAYER_POWER 3
 
 / {
-	keymap {
-		compatible = "zmk,keymap";
+    /*
+     * AI32C Right-Bottom Capacitive Touch Slider -> Clean 4-Gesture Lighting Control:
+     *   - Swipe Up           : Brightness Up (+15%, wakes from OFF)
+     *   - Swipe Down         : Brightness Down (-15%, turns OFF + cuts MOSFET below 10%)
+     *   - Double Tap         : Cycle 6 Lighting Modes (Pure White -> Warm -> Eco -> Breathe -> Reactive -> Swirl)
+     *   - Long Press Top 1s  : Lock / Unlock Slider (prevents accidental lighting changes)
+     */
+    slider_lighting_behaviors: slider_lighting_behaviors {
+        compatible = "zmk,input-processor-behaviors";
+        #input-processor-cells = <0>;
+        type = <INPUT_EV_KEY>;
+        codes = <
+            INPUT_KEY_PLAY
+            INPUT_KEY_VOLUMEUP
+            INPUT_KEY_VOLUMEDOWN
+        >;
+        bindings = <
+            &zy_rgb ZY_RGB_NEXT
+            &zy_rgb ZY_RGB_BRI_UP
+            &zy_rgb ZY_RGB_BRI_DN
+        >;
+    };
 
-		default_layer {
-			bindings = <
-				&kp KP_NLCK  &kp KP_DIVIDE  &kp KP_MULTIPLY  &kp KP_MINUS
-				&kp KP_N7    &kp KP_N8      &kp KP_N9         &kp KP_PLUS
-				&kp KP_N4    &kp KP_N5      &kp KP_N6         &kp KP_PLUS
-				&kp KP_N1    &kp KP_N2      &kp KP_N3         &kp KP_ENTER
-				&kp KP_N0    &kp KP_N0      &kp KP_DOT        &kp KP_ENTER
-			>;
-		};
-	};
+    ai32c_slider_listener: ai32c_slider_listener {
+        compatible = "zmk,input-listener";
+        device = <&ai32c_slider>;
+        input-processors = <&slider_lighting_behaviors>;
+    };
+
+    combos {
+        compatible = "zmk,combos";
+
+        /* Press 0 + . together to unlock ZMK Studio from any layer */
+        combo_studio_unlock {
+            timeout-ms = <60>;
+            key-positions = <16 17>;
+            bindings = <&studio_unlock>;
+        };
+
+        /* Press NumLock + Minus together to toggle Power Bench layer */
+        combo_power_bench {
+            timeout-ms = <60>;
+            key-positions = <0 3>;
+            bindings = <&tog LAYER_POWER>;
+        };
+    };
+
+    keymap {
+        compatible = "zmk,keymap";
+
+        /*
+         * Layer 0: Standard 17-key Numpad (Ubuntu Out-of-the-Box Ready)
+         *   - EC11 Knob  : Volume Up / Volume Down + Push Mute
+         *   - AI32C Strip: Dedicated Lighting Touch Bar
+         */
+        default_layer {
+            display-name = "Numpad";
+            bindings = <
+                &lt LAYER_FN KP_NLCK  &kp KP_DIVIDE  &kp KP_MULTIPLY  &kp KP_MINUS
+                &kp KP_N7             &kp KP_N8      &kp KP_N9        &kp KP_PLUS
+                &kp KP_N4             &kp KP_N5      &kp KP_N6        &kp C_MUTE
+                &kp KP_N1             &kp KP_N2      &kp KP_N3        &kp KP_ENTER
+                &kp KP_N0                            &kp KP_DOT
+            >;
+            sensor-bindings = <&inc_dec_kp C_VOL_UP C_VOL_DN>;
+        };
+
+        /*
+         * Layer 1 (Hold NumLock): Bluetooth, Direct 6-Mode Lighting, Studio & Layer Switch
+         *   - EC11 Knob: Switch Browser / IDE Tabs (Ctrl+Tab / Ctrl+Shift+Tab) + Push Toggle RGB
+         */
+        fn_layer {
+            display-name = "Fn";
+            bindings = <
+                &trans                    &bt BT_PRV                 &bt BT_NXT                  &bt BT_CLR
+                &bt BT_SEL 0              &bt BT_SEL 1               &bt BT_SEL 2                &zy_rgb ZY_RGB_BRI_UP
+                &zy_rgb ZY_RGB_MODE_WHITE &zy_rgb ZY_RGB_MODE_WARM   &zy_rgb ZY_RGB_MODE_ECO     &zy_rgb ZY_RGB_TOG
+                &zy_rgb ZY_RGB_MODE_BREATHE &zy_rgb ZY_RGB_MODE_REACTIVE &zy_rgb ZY_RGB_MODE_SWIRL &tog LAYER_POWER
+                &studio_unlock                                       &tog LAYER_DIAL
+            >;
+            sensor-bindings = <&inc_dec_kp LC(TAB) LC(LS(TAB))>;
+        };
+
+        /*
+         * Layer 2 (Fn + .): Native Microsoft Surface Dial + Creative / Editing Shortcuts
+         *   - EC11 Knob: Fine Surface Dial (+-5 deg) + Push Dial Click (supports Press & Turn)
+         */
+        dial_layer {
+            display-name = "Dial";
+            bindings = <
+                &to LAYER_BASE  &kp LC(Z)  &kp LC(Y)  &kp BSPC
+                &kp HOME        &kp UP     &kp PG_UP  &kp LC(EQUAL)
+                &kp LEFT        &kp SPACE  &kp RIGHT  &dial DIAL_PRESS
+                &kp END         &kp DOWN   &kp PG_DN  &kp LC(MINUS)
+                &kp LC(C)                  &kp LC(V)
+            >;
+            sensor-bindings = <&dial_rot_fine>;
+        };
+
+        /*
+         * Layer 3 (NumLock + - or Fn + Enter): Cordless Multimeter Power Bench (Modes 0..8)
+         */
+        power_bench_layer {
+            display-name = "Power";
+            bindings = <
+                &to LAYER_BASE                  &none                          &none                       &sys_reset
+                &zy_pwr ZY_PWR_DEEP_SLEEP_STOCK &zy_pwr ZY_PWR_SWEEP           &to LAYER_BASE              &zy_pwr ZY_PWR_ACTIVE_RGB_HIGH
+                &zy_pwr ZY_PWR_BLE_ADV          &zy_pwr ZY_PWR_RADIO_OFF       &zy_pwr ZY_PWR_DEEP_SLEEP_OPT &zy_pwr ZY_PWR_ACTIVE_RGB_OFF
+                &zy_pwr ZY_PWR_ACTIVE_RGB_LOW   &zy_pwr ZY_PWR_ACTIVE_RGB_OFF  &zy_pwr ZY_PWR_BLE_IDLE     &to LAYER_BASE
+                &zy_pwr ZY_PWR_ACTIVE_RGB_HIGH                                 &zy_pwr ZY_PWR_SWEEP
+            >;
+            sensor-bindings = <&inc_dec_kp C_VOL_UP C_VOL_DN>;
+        };
+
+        /* Reserved extra layers available for runtime creation in ZMK Studio */
+        extra1 {
+            status = "reserved";
+        };
+
+        extra2 {
+            status = "reserved";
+        };
+    };
 };

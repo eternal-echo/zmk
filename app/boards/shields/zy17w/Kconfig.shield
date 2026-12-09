@@ -1,3 +1,11 @@
+# Copyright (c) 2026 The ZMK Contributors
+# SPDX-License-Identifier: MIT
+
 config SHIELD_ZY17W
-	def_bool y
-	select ZMK_KSCAN_GPIO_MATRIX
+    def_bool $(shields_list_contains,zy17w)
+
+config ZY17W_PM_BENCH
+    bool "ZY-17W ESP32-C3 PM wakeup hook, cordless power bench, and shell diagnostics"
+    default y
+    depends on SHIELD_ZY17W
+    select POWEROFF if SOC_SERIES_ESP32C3

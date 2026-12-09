@@ -1,0 +1,8 @@
+# Copyright (c) 2026 The ZMK Contributors
+# SPDX-License-Identifier: MIT
+
+description: ZY-17W 6-mode WS2812B lighting controller with MOSFET power gating
+
+compatible: "zmk,behavior-zy17w-rgb"
+
+include: one_param.yaml
